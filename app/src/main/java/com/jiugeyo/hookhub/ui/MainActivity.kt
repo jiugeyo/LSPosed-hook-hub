@@ -17,14 +17,18 @@ import com.jiugeyo.hookhub.core.HookRegistry
 /**
  * 简单 XML/View 风格 UI：按应用分组列出 Hook，开关 + 状态（OK / FAILED / DISABLED）。
  * 开关写入模块 SharedPreferences("hookhub")，目标进程通过 XSharedPreferences 读取，重启目标应用后生效。
+ * 状态从 SharedPreferences("hookhub_state") 读取（由 HookStateReceiver 写入）；
+ * 每秒检查状态签名，只有变化时才重建视图（避免动画导致界面不稳）。
  */
 class MainActivity : Activity() {
 
     private lateinit var container: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
+    private var lastSignature: String? = null
     private val refresher = object : Runnable {
         override fun run() {
-            render()
+            val sig = computeSignature()
+            if (sig != lastSignature) render()
             handler.postDelayed(this, 1000L)
         }
     }
@@ -60,6 +64,21 @@ class MainActivity : Activity() {
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun computeSignature(): String {
+        val prefs = getSharedPreferences(ConfigStore.PREFS_NAME, MODE_PRIVATE)
+        val statePrefs = getSharedPreferences(ConfigStore.STATE_PREFS_NAME, MODE_PRIVATE)
+        val sb = StringBuilder()
+        for (app in AdaptedApps.apps) {
+            for (f in HookRegistry.byApp(app.packageName)) {
+                val key = ConfigStore.key(app.packageName, f.id)
+                sb.append(key).append('=')
+                    .append(prefs.getBoolean(key, f.defaultEnabled)).append(',')
+                    .append(statePrefs.getString(ConfigStore.stateKey(app.packageName, f.id), "")).append(';')
+            }
+        }
+        return sb.toString()
+    }
 
     private fun render() {
         container.removeAllViews()
@@ -146,5 +165,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setPadding(0, dp(16), 0, 0)
         })
+
+        lastSignature = computeSignature()
     }
 }
