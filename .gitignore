@@ -1,0 +1,27 @@
+# Gradle / Android
+.gradle/
+build/
+app/build/
+xposed-stub/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+
+# 签名与密钥（严禁入库）
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pk8
+keystore.properties
+signing.properties
+
+# 其它
+*.apk
+*.ap_
+*.dex
+*.log
+.DS_Store
