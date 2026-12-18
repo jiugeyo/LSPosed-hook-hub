@@ -36,8 +36,9 @@ import com.jiugeyo.hookhub.core.HookRegistry
  *  - 顶部：左上角四宫格（进入「关于与设置」副页）+ 居中渐变标题 Hook Hub；
  *  - 卡片列表：按 AdaptedApps 分组；卡片头部顺序：左侧折叠箭头 → 应用图标 → 应用名-已安装版本 + 包名 → 右侧 LSPosed 作用域开关；
  *  - 点击卡片头部可折叠/展开该应用的功能列表；折叠时显示摘要（Hook 数 / 已启用数 / 状态）；
- *  - 右侧开关表示该应用是否已加入 LSPosed 作用域（以是否收到该应用的 hook 状态回传推断）；
- *    LSPosed 不开放第三方修改作用域的 API，点按该开关会打开 LSPosed 管理器让用户设置，返回后自动同步；
+ *  - 右侧开关为该应用 Hook 总开关（存 hookhub 的 enabled:<pkg>，默认开，目标进程 FeatureGuard 读取）；
+ *    开启时若尚未收到该应用的作用域回传（推断 LSPosed 作用域未生效），提示并打开 LSPosed 管理器；
+ *    LSPosed 不开放第三方修改作用域的 API，关闭开关可让模块直接跳过该应用全部 hook；
  *  - 展开后每个 feature 一行（自定义绿色勾选 CheckBox + 标题/说明/状态 OK|FAILED|DISABLED|未运行）；
  *  - 折叠状态存 SharedPreferences("hookhub_ui") 的 "expanded:<pkg>"（默认折叠）。
  * 开关写入 SharedPreferences("hookhub")，目标进程用 XSharedPreferences 读取，重启目标应用生效。
@@ -108,7 +109,17 @@ class MainActivity : Activity() {
     }
 
     private fun openLsposedManager() {
-        // LSPosed 管理器为寄生应用（无独立安装包），官方入口与模块 action.sh 相同：发送秘钥码广播
+        // LSPosed Manager 为寄生应用，入口 1：Intent(MAIN) + category org.lsposed.manager.LAUNCH_MANAGER
+        //（LSPosed 系统侧 hook 会接管该 category 并启动管理器）
+        try {
+            val i = Intent(Intent.ACTION_MAIN)
+                .addCategory("org.lsposed.manager.LAUNCH_MANAGER")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(i)
+            return
+        } catch (_: Throwable) {
+        }
+        // 入口 2：与 LSPosed action.sh 相同的秘钥码广播
         try {
             val secret = Intent(
                 "android.telephony.action.SECRET_CODE",
@@ -202,8 +213,10 @@ class MainActivity : Activity() {
         val statePrefs = getSharedPreferences(ConfigStore.STATE_PREFS_NAME, MODE_PRIVATE)
         val sb = StringBuilder()
         for (app in AdaptedApps.apps) {
+            val appEnabled = prefs.getBoolean(ConfigStore.appEnableKey(app.packageName), true)
             sb.append(app.packageName).append(":expanded=")
-                .append(isExpanded(app.packageName)).append(",scope=")
+                .append(isExpanded(app.packageName)).append(",appEnabled=")
+                .append(appEnabled).append(",scope=")
                 .append(isScopeSelected(app.packageName, statePrefs)).append(';')
             for (f in HookRegistry.byApp(app.packageName)) {
                 val key = ConfigStore.key(app.packageName, f.id)
@@ -225,7 +238,7 @@ class MainActivity : Activity() {
             listContainer.addView(buildAppCard(app, prefs, statePrefs))
         }
         listContainer.addView(TextView(this).apply {
-            text = "右侧开关 = LSPosed 作用域（点按打开 LSPosed 管理器设置）；功能开关在展开后修改。"
+            text = "右侧开关 = 该应用 Hook 总开关（需同时在 LSPosed 作用域中勾选该应用）；功能开关在展开后修改。"
             textSize = 12f
             setTextColor(palette.sub)
             setPadding(dp(4), dp(8), dp(4), 0)
@@ -254,7 +267,8 @@ class MainActivity : Activity() {
         }
 
         val expanded = isExpanded(app.packageName)
-        val scopeSelected = isScopeSelected(app.packageName, statePrefs)
+        val scopeActive = isScopeSelected(app.packageName, statePrefs)
+        val appEnabled = prefs.getBoolean(ConfigStore.appEnableKey(app.packageName), true)
 
         // 头部（可点击折叠/展开）：左侧箭头 → 图标 → 名称/包名 → 右侧 LSPosed 作用域开关
         val header = LinearLayout(this).apply {
@@ -308,17 +322,20 @@ class MainActivity : Activity() {
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ))
 
-        // 右侧：是否选择该应用 Hook（LSPosed 作用域）开关
+        // 右侧：该应用 Hook 总开关（需同时在 LSPosed 作用域中勾选该应用）
         val scopeSwitch = Switch(this).apply {
-            isChecked = scopeSelected
-            contentDescription = "LSPosed 作用域"
-            setOnCheckedChangeListener { _, _ ->
-                Toast.makeText(
-                    this@MainActivity,
-                    "请在 LSPosed 管理器中设置「${app.displayName}」的作用域，返回后自动同步",
-                    Toast.LENGTH_LONG
-                ).show()
-                openLsposedManager()
+            isChecked = appEnabled
+            contentDescription = "启用该应用 Hook"
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(ConfigStore.appEnableKey(app.packageName), checked).apply()
+                if (checked && !scopeActive) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "已启用。请在 LSPosed 中勾选「${app.displayName}」的作用域并重启目标应用",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    openLsposedManager()
+                }
                 renderList()
             }
         }
@@ -342,7 +359,7 @@ class MainActivity : Activity() {
             var anyFail = false
             var allOk = true
             for (f in features) {
-                val enabled = prefs.getBoolean(ConfigStore.key(app.packageName, f.id), f.defaultEnabled)
+                val enabled = appEnabled && prefs.getBoolean(ConfigStore.key(app.packageName, f.id), f.defaultEnabled)
                 if (enabled) {
                     enabledCount++
                     anyEnabled = true
@@ -375,7 +392,7 @@ class MainActivity : Activity() {
         // 展开态：每个 feature 一行
         for (f in features) {
             val key = ConfigStore.key(app.packageName, f.id)
-            val enabled = prefs.getBoolean(key, f.defaultEnabled)
+            val enabled = appEnabled && prefs.getBoolean(key, f.defaultEnabled)
             val saved = statePrefs.getString(ConfigStore.stateKey(app.packageName, f.id), null)
             val statusText: String
             val statusColor: Int
@@ -411,6 +428,7 @@ class MainActivity : Activity() {
                 buttonDrawable = getDrawable(R.drawable.checkbox_selector)
                 text = ""
                 isChecked = enabled
+                isEnabled = appEnabled
                 setPadding(0, 0, 0, 0)
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean(key, checked).apply()

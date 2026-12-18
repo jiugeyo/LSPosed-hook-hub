@@ -2,7 +2,8 @@ package com.jiugeyo.hookhub.core
 
 /**
  * 功能级失败隔离：
- *  - 每个 feature 单独读取开关（XSharedPreferences）；
+ *  - 先判断应用级总开关（`enabled:<pkg>`，默认开），关闭则跳过并上报 DISABLED；
+ *  - 再判断每个 feature 自己的开关（XSharedPreferences）；
  *  - 关闭则跳过并上报 DISABLED；
  *  - 安装成功上报 OK；
  *  - 任意异常只影响该 feature，上报 FAILED，其它 feature 继续执行。
@@ -14,6 +15,11 @@ object FeatureGuard {
         if (def == null) {
             HookLog.e(ctx.packageName, featureId, "FAIL 未在 HookRegistry 注册")
             StateReporter.report(ctx, featureId, "FAILED", "not registered in HookRegistry")
+            return false
+        }
+        if (!ConfigStore.isAppEnabled(ctx.packageName)) {
+            HookLog.i(ctx.packageName, featureId, "DISABLED app-switch")
+            StateReporter.report(ctx, featureId, "DISABLED")
             return false
         }
         if (!ConfigStore.isEnabled(ctx.packageName, def)) {

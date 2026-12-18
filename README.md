@@ -21,7 +21,7 @@
 
 ## UI
 
-- **主界面**：顶部左侧四宫格图标（进入副页）+ 居中渐变标题 `Hook Hub`；下方按应用分组展示卡片：应用图标、应用名 - 已安装版本、包名、适配版本；卡片**默认折叠**，折叠态显示摘要（已启用 n/total · 状态），卡片头部从左到右为「折叠箭头 → 图标 → 名称/包名 → 右侧 LSPosed 作用域开关」。点击头部展开后显示每个 Hook 一行（绿色勾选开关 + 标题/说明/运行状态 `OK / FAILED / DISABLED / 未运行`）。右侧作用域开关以是否收到该应用的 hook 回传推断是否已入作用域，点按会通过 LSPosed 秘钥码入口（`android_secret_code://5776733`）打开 LSPosed 管理器设置（LSPosed 未开放第三方修改作用域的 API）。
+- **主界面**：顶部左侧四宫格图标（进入副页）+ 居中渐变标题 `Hook Hub`；下方按应用分组展示卡片：应用图标、应用名 - 已安装版本、包名、适配版本；卡片**默认折叠**，折叠态显示摘要（已启用 n/total · 状态），卡片头部从左到右为「折叠箭头 → 图标 → 名称/包名 → 右侧应用 Hook 总开关」。点击头部展开后显示每个 Hook 一行（绿色勾选开关 + 标题/说明/运行状态 `OK / FAILED / DISABLED / 未运行`）。右侧总开关写入 `hookhub` 的 `enabled:<pkg>`（默认开，关闭后模块跳过该应用全部 hook）；开启时若尚未检测到该应用的作用域回传，会提示并通过 LSPosed 入口打开管理器设置作用域（LSPosed 未开放第三方修改作用域的 API）。
 - **副页「关于与设置」**（`InfoActivity`）：
   - 关于应用：图标、版本、包名、GitHub 仓库链接；
   - 更新日志：读取 `assets/CHANGELOG.md`（构建时由根目录 `CHANGELOG.md` 通过 Gradle `syncChangelogAssets` 自动同步）；
@@ -51,7 +51,7 @@ xposed-stub/                    # 编译期 stub（compileOnly，禁止打包进
 scope.list / scripts/check_scope.sh  # 作用域清单与四处一致性校验（含 AndroidManifest <queries>）
 ```
 
-- **配置**：模块 UI 写 SharedPreferences(`hookhub`)；目标进程用 LSPosed 的 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取。key 为 `<packageName>:<featureId>`，未设置时使用 `FeatureDef.defaultEnabled`。
+- **配置**：模块 UI 写 SharedPreferences(`hookhub`)；目标进程用 LSPosed 的 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取。feature 开关 key 为 `<packageName>:<featureId>`（未设置时使用 `FeatureDef.defaultEnabled`）；应用级总开关 key 为 `enabled:<packageName>`（默认 true）。
 - **状态**：目标进程安装完 hook 后向模块广播 `OK / FAILED / DISABLED`，`HookStateReceiver` 写入 `hookhub_state` 供 UI 显示。
 - **默认值**：已验证 hook 默认开；新增未验证 hook 必须默认关并在 `HookRegistry` 中标记 `verified=false`。
 

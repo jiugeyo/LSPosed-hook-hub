@@ -115,12 +115,12 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 
 ## 6. FeatureGuard、状态与日志规范
 
-- **FeatureGuard**：读开关（`ConfigStore.isEnabled`）→ 关闭则记 `DISABLED`；执行 block；成功记 `OK`；异常记 `FAIL` 并 `StateReporter` 上报 `FAILED`。
+- **FeatureGuard**：先读应用级总开关（`ConfigStore.isAppEnabled`，key `enabled:<pkg>`，默认 true）→ 关闭则全部 feature 记 `DISABLED`；再读 feature 开关（`ConfigStore.isEnabled`）→ 关闭则记 `DISABLED`；执行 block；成功记 `OK`；异常记 `FAIL` 并 `StateReporter` 上报 `FAILED`。
 - **日志格式（统一）**：`[HookHub][<packageName>][<featureId>] <OK|FAIL|DISABLED> ...`
   - 例：`[HookHub][com.ambrose.overwall][goflyvpn_popup_ad] OK`
   - 禁止在规则代码里直接 `Log.x` 或自定义其它前缀。
 - **状态**：`OK / FAILED / DISABLED`；模块 UI 在从未收到上报时显示“未运行”。
-- **开关 key**：`<packageName>:<featureId>`，存于模块 `SharedPreferences("hookhub")`；状态存于 `SharedPreferences("hookhub_state")`（key 同上，另有 `#detail` / `#time`）。
+- **开关 key**：feature 级 `<packageName>:<featureId>`、应用级 `enabled:<packageName>`（UI 右侧总开关，默认 true），均存于模块 `SharedPreferences("hookhub")`；状态存于 `SharedPreferences("hookhub_state")`（key 同 feature 级，另有 `#detail` / `#time`）。
 - **改开关后必须重启目标应用**（XSharedPreferences 在目标进程启动时读取；切勿试图在目标进程写模块 prefs）。
 
 ---
@@ -173,7 +173,7 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 ## 11. UI / 主题规范（v1.1.0 起）
 
 - **主界面**（`ui/MainActivity.kt`）：参考 HookVip 风格。顶部栏：左侧四宫格 `ImageButton`（`res/drawable/ic_grid.xml`，点击进入 `InfoActivity`）+ 居中标题 `Hook Hub`（`LinearGradient` 渐变：绿→紫→蓝）；下方 `ScrollView` 按 `AdaptedApps.apps` 顺序渲染应用卡片。
-- **应用卡片**：`GradientDrawable` 圆角背景（`palette.card`）。头部（可点击折叠/展开，点击写 `hookhub_ui` 的 `expanded:<pkg>` 后 `renderList()`）从左到右：**折叠箭头**（`ic_chevron`，展开时 `rotation = 180f`）→ 应用图标（`getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` + 包名（weight=1）→ **右侧算作用域开关 `Switch`**。作用域开关：`isChecked` 以“是否收到该应用任一 feature 的 hook 状态回传（OK/FAILED/DISABLED）”推断；点击时弹出 Toast 提示并打开 LSPosed 管理器（发秘钥码广播 `android_secret_code://5776733` 到 `android` 包，与 LSPosed action.sh 相同；兜底尝试显式组件 `com.android.shell`/`org.lsposed.manager` 的 `org.lsposed.manager.ui.activity.MainActivity`），随后 `renderList()` 还原显示——LSPosed 未向第三方开放修改作用域的 API，无法在 App 内直接改作用域。卡片固定显示 `适配版本: <adaptedVersion>`；**折叠态（默认）**显示摘要行「已启用 n/total · 状态: OK/FAILED/DISABLED/未运行 · 点击卡片展开」；**展开态**显示该应用每个 feature 一行（`CheckBox` + `checkbox_selector` 绿色勾 + 标题 + 说明 + 状态）。列表底部固定提示“右侧开关 = LSPosed 作用域（点按打开 LSPosed 管理器设置）；功能开关在展开后修改。”。
+- **应用卡片**：`GradientDrawable` 圆角背景（`palette.card`）。头部（可点击折叠/展开，点击写 `hookhub_ui` 的 `expanded:<pkg>` 后 `renderList()`）从左到右：**折叠箭头**（`ic_chevron`，展开时 `rotation = 180f`）→ 应用图标（`getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` + 包名（weight=1）→ **右侧该应用 Hook 总开关 `Switch`**（`isChecked` 读 `hookhub` 的 `enabled:<pkg>`，默认 true；切换时写入该 key 并 `renderList()`；开启且尚未收到该应用任何 hook 回传时提示并调用 `openLsposedManager()`；关闭后目标进程 `FeatureGuard` 直接跳过该应用全部 feature 并上报 DISABLED）。`openLsposedManager()` 首选 `Intent(ACTION_MAIN) + category org.lsposed.manager.LAUNCH_MANAGER`，兜底秘钥码广播 `android_secret_code://5776733` 与显式组件；LSPosed 未向第三方开放修改作用域的 API，作用域仍需用户在 LSPosed 管理器中勾选。卡片固定显示 `适配版本: <adaptedVersion>`；**折叠态（默认）**显示摘要行「已启用 n/total · 状态: OK/FAILED/DISABLED/未运行 · 点击卡片展开」；**展开态**显示每个 feature 一行（`CheckBox` + `checkbox_selector` 绿色勾 + 标题 + 说明 + 状态；应用总开关关闭时 CheckBox `isEnabled=false`）。列表底部固定提示“右侧开关 = 该应用 Hook 总开关（需同时在 LSPosed 作用域中勾选该应用）；功能开关在展开后修改。”。
 - **副页**（`ui/InfoActivity.kt`）固定三块：`关于应用`（图标/版本/包名/GitHub 链接）、`更新日志`（读 `assets/CHANGELOG.md`）、`设置`（外观模式 `RadioGroup`：跟随系统[默认]/浅色/深色）。
 - **主题**：统一走 `ui/ThemeManager.kt`：
   - 偏好存在 `SharedPreferences("hookhub_ui")` 的 `theme_mode`（0=跟随系统，1=浅色，2=深色，默认 0）；
