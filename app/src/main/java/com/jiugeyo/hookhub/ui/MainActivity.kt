@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -107,6 +108,17 @@ class MainActivity : Activity() {
     }
 
     private fun openLsposedManager() {
+        // LSPosed 管理器为寄生应用（无独立安装包），官方入口与模块 action.sh 相同：发送秘钥码广播
+        try {
+            val secret = Intent(
+                "android.telephony.action.SECRET_CODE",
+                Uri.parse("android_secret_code://5776733")
+            ).setPackage("android")
+            sendBroadcast(secret)
+            return
+        } catch (_: Throwable) {
+        }
+        // 兜底：尝试显式组件（部分 LSPosed 版本）
         val candidates = listOf(
             ComponentName("com.android.shell", "org.lsposed.manager.ui.activity.MainActivity"),
             ComponentName("org.lsposed.manager", "org.lsposed.manager.ui.activity.MainActivity")
