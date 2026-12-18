@@ -2,6 +2,7 @@ package com.jiugeyo.hookhub.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -29,8 +30,10 @@ import com.jiugeyo.hookhub.core.HookRegistry
 /**
  * 主界面（参考 HookVip 风格）：
  *  - 顶部：左上角四宫格（进入「关于与设置」副页）+ 居中渐变标题 Hook Hub；
- *  - 卡片列表：按 AdaptedApps 分组；卡片含应用图标、应用名-已安装版本、包名、适配版本、
- *    每个 feature 一行（自定义绿色勾选 CheckBox + 标题/说明/状态 OK|FAILED|DISABLED|未运行）。
+ *  - 卡片列表：按 AdaptedApps 分组；卡片头部含应用图标、应用名-已安装版本、包名、适配版本、折叠箭头；
+ *  - 点击卡片头部可折叠/展开该应用的功能列表；折叠时显示摘要（Hook 数 / 已启用数 / 状态）；
+ *  - 展开后每个 feature 一行（自定义绿色勾选 CheckBox + 标题/说明/状态 OK|FAILED|DISABLED|未运行）；
+ *  - 折叠状态存 SharedPreferences("hookhub_ui") 的 "expanded:<pkg>"（默认折叠）。
  * 开关写入 SharedPreferences("hookhub")，目标进程用 XSharedPreferences 读取，重启目标应用生效。
  */
 class MainActivity : Activity() {
@@ -82,6 +85,11 @@ class MainActivity : Activity() {
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun uiPrefs(): SharedPreferences = getSharedPreferences("hookhub_ui", MODE_PRIVATE)
+
+    private fun isExpanded(pkg: String): Boolean =
+        uiPrefs().getBoolean("expanded:$pkg", false)
 
     private fun buildUi() {
         val root = LinearLayout(this).apply {
@@ -152,6 +160,8 @@ class MainActivity : Activity() {
         val statePrefs = getSharedPreferences(ConfigStore.STATE_PREFS_NAME, MODE_PRIVATE)
         val sb = StringBuilder()
         for (app in AdaptedApps.apps) {
+            sb.append(app.packageName).append(":expanded=")
+                .append(isExpanded(app.packageName)).append(';')
             for (f in HookRegistry.byApp(app.packageName)) {
                 val key = ConfigStore.key(app.packageName, f.id)
                 sb.append(key).append('=')
@@ -177,8 +187,8 @@ class MainActivity : Activity() {
 
     private fun buildAppCard(
         app: AdaptedApp,
-        prefs: android.content.SharedPreferences,
-        statePrefs: android.content.SharedPreferences
+        prefs: SharedPreferences,
+        statePrefs: SharedPreferences
     ): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -194,10 +204,17 @@ class MainActivity : Activity() {
             ).apply { bottomMargin = dp(12) }
         }
 
-        // 头部：图标 + 应用名(已安装版本) + 包名
+        val expanded = isExpanded(app.packageName)
+
+        // 头部（可点击折叠/展开）：图标 + 应用名(已安装版本) + 包名 + 箭头
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            setOnClickListener {
+                uiPrefs().edit().putBoolean("expanded:${app.packageName}", !expanded).apply()
+                renderList()
+            }
         }
         val iconView = ImageView(this).apply {
             val d = appIcon(app.packageName)
@@ -230,7 +247,15 @@ class MainActivity : Activity() {
         header.addView(titleCol, LinearLayout.LayoutParams(
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ))
+
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_chevron)
+            imageTintList = ColorStateList.valueOf(palette.sub)
+            rotation = if (expanded) 180f else 0f
+        }, LinearLayout.LayoutParams(dp(28), dp(28)))
         card.addView(header)
+
+        val features = HookRegistry.byApp(app.packageName)
 
         card.addView(TextView(this).apply {
             text = "适配版本: ${app.adaptedVersion}"
@@ -239,8 +264,45 @@ class MainActivity : Activity() {
             setPadding(0, dp(6), 0, 0)
         })
 
-        // 每个 feature 一行：绿色勾 CheckBox + 标题 / 说明 / 状态
-        for (f in HookRegistry.byApp(app.packageName)) {
+        if (!expanded) {
+            // 折叠态摘要：Hook 数 / 已启用数 / 汇总状态
+            var enabledCount = 0
+            var anyEnabled = false
+            var anyFail = false
+            var allOk = true
+            for (f in features) {
+                val enabled = prefs.getBoolean(ConfigStore.key(app.packageName, f.id), f.defaultEnabled)
+                if (enabled) {
+                    enabledCount++
+                    anyEnabled = true
+                    val saved = statePrefs.getString(ConfigStore.stateKey(app.packageName, f.id), null)
+                    if (saved == "FAILED") anyFail = true
+                    if (saved != "OK") allOk = false
+                }
+            }
+            val status = when {
+                !anyEnabled -> "DISABLED"
+                anyFail -> "FAILED"
+                allOk -> "OK"
+                else -> "未运行"
+            }
+            val statusColor = when (status) {
+                "OK" -> palette.ok
+                "FAILED" -> palette.fail
+                "DISABLED" -> palette.sub
+                else -> palette.idle
+            }
+            card.addView(TextView(this).apply {
+                text = "已启用 $enabledCount/${features.size} · 状态: $status · 点击卡片展开"
+                textSize = 12f
+                setTextColor(statusColor)
+                setPadding(0, dp(4), 0, 0)
+            })
+            return card
+        }
+
+        // 展开态：每个 feature 一行
+        for (f in features) {
             val key = ConfigStore.key(app.packageName, f.id)
             val enabled = prefs.getBoolean(key, f.defaultEnabled)
             val saved = statePrefs.getString(ConfigStore.stateKey(app.packageName, f.id), null)

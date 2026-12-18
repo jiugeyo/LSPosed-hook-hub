@@ -59,7 +59,7 @@ app/src/main/java/com/jiugeyo/hookhub/
     └── HookStateReceiver.kt     # 接收目标进程状态广播
 
 app/src/main/res/
-├── drawable/ic_grid.xml / ic_back.xml / ic_check_on.xml / ic_check_off.xml
+├── drawable/ic_grid.xml / ic_back.xml / ic_chevron.xml / ic_check_on.xml / ic_check_off.xml
 ├── drawable/checkbox_selector.xml / ic_app_default.xml / ic_launcher.xml
 └── values/{strings,arrays,styles}.xml
 
@@ -173,7 +173,7 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 ## 11. UI / 主题规范（v1.1.0 起）
 
 - **主界面**（`ui/MainActivity.kt`）：参考 HookVip 风格。顶部栏：左侧四宫格 `ImageButton`（`res/drawable/ic_grid.xml`，点击进入 `InfoActivity`）+ 居中标题 `Hook Hub`（`LinearGradient` 渐变：绿→紫→蓝）；下方 `ScrollView` 按 `AdaptedApps.apps` 顺序渲染应用卡片。
-- **应用卡片**：`GradientDrawable` 圆角背景（颜色用 `ThemeManager.palette(this).card`），内容顺序：应用图标（`packageManager.getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` → 包名 → `适配版本: <AdaptedApp.adaptedVersion>` → 该应用每个 feature 一行（`CheckBox` + `buttonDrawable = checkbox_selector`（绿色勾）+ 标题 + 说明 + `状态: OK/FAILED/DISABLED/未运行`）。
+- **应用卡片**：`GradientDrawable` 圆角背景（`palette.card`）。头部（可点击折叠/展开，点击写 `hookhub_ui` 的 `expanded:<pkg>` 后 `renderList()`）：应用图标（`getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` → 包名 → 折叠箭头（`ic_chevron`，展开时 `rotation = 180f`）；固定显示 `适配版本: <adaptedVersion>`；**折叠态（默认）**显示摘要行「已启用 n/total · 状态: OK/FAILED/DISABLED/未运行 · 点击卡片展开」；**展开态**显示该应用每个 feature 一行（`CheckBox` + `checkbox_selector` 绿色勾 + 标题 + 说明 + 状态）。折叠状态存 `SharedPreferences("hookhub_ui")` 的 `expanded:<pkg>`。
 - **副页**（`ui/InfoActivity.kt`）固定三块：`关于应用`（图标/版本/包名/GitHub 链接）、`更新日志`（读 `assets/CHANGELOG.md`）、`设置`（外观模式 `RadioGroup`：跟随系统[默认]/浅色/深色）。
 - **主题**：统一走 `ui/ThemeManager.kt`：
   - 偏好存在 `SharedPreferences("hookhub_ui")` 的 `theme_mode`（0=跟随系统，1=浅色，2=深色，默认 0）；

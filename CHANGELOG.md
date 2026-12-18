@@ -6,6 +6,7 @@
 
 ### Changed
 - 重做模块 UI（参考 HookVip 风格）：顶部左侧四宫格入口 + 居中渐变标题 Hook Hub；卡片列表展示应用图标、应用名-已安装版本、包名、适配版本、各 Hook 独立绿色勾选开关与状态（OK / FAILED / DISABLED / 未运行）。
+- 主界面应用卡片支持折叠/展开：默认折叠，点击卡片头部切换，折叠态显示摘要（已启用 n/total · 汇总状态），展开后才显示各 Hook 独立开关与状态；折叠状态存 SharedPreferences("hookhub_ui") 的 expanded:<pkg>。
 - 新增 `<queries>` 包可见性声明（`com.ambrose.overwall`），主界面卡片可显示目标应用图标与已安装版本；`scripts/check_scope.sh` 校验范围扩展为四处一致（scope.list / AdaptedApps / arrays.xml / manifest queries）。
 - 新增依赖库版本显示与「适配版本」字段（`AdaptedApp.adaptedVersion`）。
 
