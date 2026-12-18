@@ -1,0 +1,7 @@
+# LSPosed 作用域清单（唯一可读的 scope 列表）
+# 规则：新增/删除目标应用时必须同步更新以下三处：
+#   1) scope.list
+#   2) app/src/main/java/com/jiugeyo/hookhub/core/AdaptedApps.kt
+#   3) app/src/main/res/values/arrays.xml 的 xposed_scope
+# CI 的 scripts/check_scope.sh 会强制校验三者一致。
+com.ambrose.overwall

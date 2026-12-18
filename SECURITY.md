@@ -1,0 +1,31 @@
+# Security Policy / 安全说明
+
+## 报告安全问题
+
+如发现本模块存在安全问题，请通过 GitHub Issue 或仓库维护者邮箱私下联系（jiugeyo），不要在公开 Issue 中附带敏感信息（token、密钥、用户数据）。
+
+## 模块安全模型
+
+- 模块是一个 LSPosed 插件，仅在被选入作用域且由用户显式启用的应用进程内运行。
+- 模块本身**不申请任何危险权限**，**不进行任何网络请求**，不收集、不上传用户数据。
+- 模块只通过 `XSharedPreferences` 读取自己的开关配置，不读取目标应用的其它数据。
+- Hook 逻辑只针对 `AdaptedApps` 注册的应用，不 hook 系统进程或未登记应用；不重打包、不修改目标应用 APK。
+
+## 状态回传通道（HookStateReceiver）
+
+- 组件：`com.jiugeyo.hookhub.ui.HookStateReceiver`，`android:exported="true"`，接收动作 `com.jiugeyo.hookhub.ACTION_HOOK_STATE`。
+- 仅接受 `HookRegistry` 已登记的 `(app, feature)` 与固定状态值 `OK / FAILED / DISABLED`；其它输入一律忽略。
+- 写入内容仅限模块自身 `SharedPreferences("hookhub_state")` 中的状态字符串、详情与时间戳，不含敏感信息，也不会触发任何代码执行路径。
+- 该接收器暴露是为了让目标进程（不同 uid）能回传 hook 状态；如需进一步收敛，可在模块内加签名校验/白名单配置，但需同步更新 AGENTS.md 与 HOOKS.md。
+
+## 密钥与凭据政策
+
+- 任何 keystore、私钥、密码、GitHub token **禁止入库**（见 `.gitignore`）。
+- CI 签名密钥仅通过 GitHub Actions Secrets 提供：
+  `RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`。
+- 如密钥曾意外提交或泄露，请立即轮换 keystore 并重新发版。
+
+## 数据合规
+
+- 不记录、不收集用户行为与隐私数据。
+- Hook 日志仅写本机 logcat，格式为 `[HookHub][包名][feature] 状态`，不含用户内容。
