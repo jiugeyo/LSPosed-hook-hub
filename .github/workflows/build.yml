@@ -64,7 +64,7 @@ jobs:
           for d in $(unzip -l "$APK" | grep -oE 'classes[0-9]*\.dex' | sort -u); do
             unzip -p "$APK" "$d" > "$RUNNER_TEMP/dexchk/$d"
             if [ -n "$DEXDUMP" ]; then
-              if "$DEXDUMP" "$RUNNER_TEMP/dexchk/$d" | grep -q "Lde/robv/android/xposed/"; then
+              if "$DEXDUMP" "$RUNNER_TEMP/dexchk/$d" | grep -qE "Class descriptor.*Lde/robv/android/xposed/"; then
                 echo "ERROR: xposed-stub classes packaged in $d"; exit 1
               fi
             fi
