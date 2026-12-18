@@ -331,7 +331,7 @@ class MainActivity : Activity() {
                 if (checked && !scopeActive) {
                     Toast.makeText(
                         this@MainActivity,
-                        "已启用。请在 LSPosed 中勾选「${app.displayName}」的作用域并重启目标应用",
+                        "已启用。请确认已在 LSPosed 作用域勾选「${app.displayName}」并重启目标应用（LSPosed 管理器可通过 LSPosed 通知或拨号 *#*#5776733#*#* 打开）",
                         Toast.LENGTH_LONG
                     ).show()
                     openLsposedManager()
