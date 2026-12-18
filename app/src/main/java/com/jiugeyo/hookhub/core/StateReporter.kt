@@ -45,9 +45,10 @@ object StateReporter {
     }
 
     private fun flush(app: Application?) {
+        val ctx: Application = app ?: return
         val items: ArrayList<Report>
         synchronized(pending) {
-            if (app == null || pending.isEmpty()) return
+            if (pending.isEmpty()) return
             items = ArrayList(pending)
             pending.clear()
         }
@@ -60,7 +61,7 @@ object StateReporter {
                     .putExtra("feature", r.feature)
                     .putExtra("state", r.state)
                     .putExtra("detail", r.detail)
-                app.sendBroadcast(intent)
+                ctx.sendBroadcast(intent)
             } catch (_: Throwable) {
             }
         }

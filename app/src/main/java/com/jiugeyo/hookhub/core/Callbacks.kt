@@ -16,7 +16,7 @@ class AdBlockCallback(private val mode: Int) : XC_MethodReplacement() {
     override fun replaceHookedMethod(param: XC_MethodHook.MethodHookParam?): Any? {
         if (mode == 2) return null
         if (mode == 3) return java.lang.Boolean.FALSE
-        val args: Array<Any?>? = param?.args ?: return null
+        val args: Array<Any?> = param?.args ?: return null
         val idx = if (mode == 0) 2 else 1
         if (idx >= args.size) return null
         val cb = args[idx] ?: return null
