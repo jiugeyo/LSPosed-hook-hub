@@ -48,7 +48,7 @@ app/src/main/java/com/jiugeyo/hookhub/
     ├── ThemeManager.kt         # 外观模式（跟随系统/浅色/深色）与配色
     └── HookStateReceiver.kt    # 接收目标进程状态广播
 xposed-stub/                    # 编译期 stub（compileOnly，禁止打包进 APK）
-scope.list / scripts/check_scope.sh  # 作用域清单与三处一致性校验
+scope.list / scripts/check_scope.sh  # 作用域清单与四处一致性校验（含 AndroidManifest <queries>）
 ```
 
 - **配置**：模块 UI 写 SharedPreferences(`hookhub`)；目标进程用 LSPosed 的 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取。key 为 `<packageName>:<featureId>`，未设置时使用 `FeatureDef.defaultEnabled`。
@@ -90,7 +90,7 @@ gradle :app:assembleRelease
 规范步骤见 [`AGENTS.md`](AGENTS.md) 的“新增 App 的标准步骤”和“新增 Hook 的标准步骤”。核心要求：
 
 1. 在 `AdaptedApps.kt`（新增应用）和 `HookRegistry.kt`（新增功能）登记；
-2. 新增应用时同步 `scope.list` 与 `res/values/arrays.xml`（CI `scripts/check_scope.sh` 强校验）；
+2. 新增应用时同步 `scope.list`、`res/values/arrays.xml` 与 `AndroidManifest.xml` 的 `<queries>`（CI `scripts/check_scope.sh` 强校验四处一致）；
 3. 规则类放在 `rules/<app>/`，只在独立规则类中写具体类名/方法名；
 4. 用 `FeatureGuard.run(ctx, featureId) { ... }` 安装，保证单项失败不影响其它功能；
 5. 更新 `HOOKS.md`、`CHANGELOG.md`（必要时 `SECURITY.md`）。

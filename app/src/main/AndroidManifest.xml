@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 目标应用包可见性（用于读取目标应用图标与已安装版本；与 scope.list 保持同步） -->
+    <queries>
+        <package android:name="com.ambrose.overwall" />
+    </queries>
+
     <application
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"

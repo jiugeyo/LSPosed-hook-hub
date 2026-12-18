@@ -65,7 +65,7 @@ app/src/main/res/
 
 xposed-stub/                     # 编译期 stub（compileOnly）
 scope.list                       # 作用域清单
-scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
+scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 ```
 
 ---
@@ -74,11 +74,12 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 
 - **应用**：`AdaptedApps.apps`，条目必须保持单行 `AdaptedApp("包名", "显示名", <App>Rule::class.java, "适配版本")`（`scripts/check_scope.sh` 依赖该格式）；`processes` 可选，null/空匹配该应用所有进程，否则仅匹配列出的进程名。
 - **功能**：`HookRegistry.features`（`FeatureDef(appPkg, id, title, desc, defaultEnabled, verified)`）；`id` 命名 `<app_slug>_<feature>`，全仓库唯一。
-- **scope 同步规则（强制）**：新增/删除目标应用必须同时改三处且完全一致：
+- **scope 同步规则（强制）**：新增/删除目标应用必须同时改四处且完全一致：
   1. `scope.list`
   2. `core/AdaptedApps.kt` 中 `AdaptedApp("包名", ...)` 列表
   3. `app/src/main/res/values/arrays.xml` 的 `xposed_scope`
-  CI 的 `scripts/check_scope.sh` 会对比三者并失败；本地请先跑 `bash scripts/check_scope.sh`。
+  4. `app/src/main/AndroidManifest.xml` 的 `<queries><package android:name="包名"/>`（用于读取目标应用图标/版本；缺了 UI 只显示默认图标与不带版本的名字）
+  CI 的 `scripts/check_scope.sh` 会对比四处并失败；本地请先跑 `bash scripts/check_scope.sh`。
 - 文档同步：`HOOKS.md`（清单+兼容矩阵）、`CHANGELOG.md`（每次发版）、`SECURITY.md`（安全模型变更时）。
 
 ---
@@ -90,7 +91,7 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 3. 新建 `rules/<slug>/<App>Rule.kt`，实现 `AppRule.install(ctx)`；**只在该文件写具体类名/方法名**；
 4. 在 `AdaptedApps.kt` 追加单行 `AdaptedApp("包名", "显示名", <App>Rule::class.java, "适配版本")`（必要时指定 `processes`）；
 5. 在 `HookRegistry.kt` 追加该应用的 `FeatureDef`，**新功能的 `defaultEnabled=false`、`verified=false`**；
-6. 同步 `scope.list` 与 `res/values/arrays.xml`；
+6. 同步 `scope.list`、`res/values/arrays.xml` 与 `AndroidManifest.xml` 的 `<queries><package .../>`；
 7. 更新 `HOOKS.md`（应用、功能表、兼容矩阵）与 `CHANGELOG.md`；
 8. 本地 `bash scripts/check_scope.sh` → 推 CI 构建 → 真机验证后把 `verified=true` 并（如已稳定）改 `defaultEnabled=true`，再次更新文档。
 
