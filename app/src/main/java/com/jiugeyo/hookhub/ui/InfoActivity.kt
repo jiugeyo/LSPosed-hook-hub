@@ -17,6 +17,8 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 
+import com.jiugeyo.hookhub.R
+
 /**
  * 副页：关于应用 / 更新日志 / 设置（外观模式：跟随系统[默认]、浅色、深色）。
  * 更新日志来自 assets/CHANGELOG.md（构建时由根目录 CHANGELOG.md 自动同步）。

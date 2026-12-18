@@ -6,9 +6,11 @@ plugins {
 }
 
 // 构建时把根目录 CHANGELOG.md 同步到生成 assets，供「关于与设置」副页读取
+val generatedAssetsDir = layout.buildDirectory.dir("generated/assets")
+
 val syncChangelogAssets = tasks.register<Copy>("syncChangelogAssets") {
     from(rootProject.file("CHANGELOG.md"))
-    into(layout.buildDirectory.dir("generated/assets"))
+    into(generatedAssetsDir)
 }
 
 tasks.named("preBuild") {
@@ -29,7 +31,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDir(layout.buildDirectory.dir("generated/assets"))
+            assets.srcDir(generatedAssetsDir)
         }
     }
 
