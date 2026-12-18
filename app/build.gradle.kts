@@ -5,6 +5,16 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// 构建时把根目录 CHANGELOG.md 同步到生成 assets，供「关于与设置」副页读取
+val syncChangelogAssets = tasks.register<Copy>("syncChangelogAssets") {
+    from(rootProject.file("CHANGELOG.md"))
+    into(layout.buildDirectory.dir("generated/assets"))
+}
+
+tasks.named("preBuild") {
+    dependsOn(syncChangelogAssets)
+}
+
 android {
     namespace = "com.jiugeyo.hookhub"
     compileSdk = 34
@@ -13,8 +23,14 @@ android {
         applicationId = "com.jiugeyo.hookhub"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    sourceSets {
+        getByName("main") {
+            assets.srcDir(layout.buildDirectory.dir("generated/assets"))
+        }
     }
 
     val releaseKeystore: File? = System.getenv("RELEASE_KEYSTORE_PATH")

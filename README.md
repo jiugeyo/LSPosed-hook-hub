@@ -1,12 +1,12 @@
 # Hook Hub（LSPosed 多应用 Hook 合集）
 
-一个 LSPosed 模块 APK 集成多个应用的功能 Hook：**单 APK + 多作用域**，按 `packageName` 路由到独立的应用规则类，模块内提供简单 UI 管理各 Hook 的开关与运行状态。
+一个 LSPosed 模块 APK 集成多个应用的功能 Hook：**单 APK + 多作用域**，按 `packageName` 路由到独立的应用规则类，模块内提供 UI 管理各 Hook 的开关与运行状态。
 
 - 模块包名：`com.jiugeyo.hookhub`
 - 应用显示名：**Hook Hub**
 - 入口类：`com.jiugeyo.hookhub.HookEntry`（`assets/xposed_init`）
 - LSPosed API：传统 `de.robv.android.xposed`（已适配 LSPosed 2.2.2）
-- 版本：1.0.0（versionCode 1），minSdk 24，targetSdk / compileSdk 34
+- 版本：1.1.0（versionCode 2），minSdk 24，targetSdk / compileSdk 34
 - 许可证：MIT
 
 > 面向后续 AI 开发者：动手改代码前**先读 [`AGENTS.md`](AGENTS.md)**；Hook 清单与版本兼容矩阵见 [`HOOKS.md`](HOOKS.md)。
@@ -18,6 +18,15 @@
 | GoFlyVPN | `com.ambrose.overwall` | 插屏弹窗广告拦截 / 插屏预加载拦截 / 原生与横幅广告 / 广告 SDK 初始化 | 开 | 已验证（6.1.0 / versionCode 94） |
 
 详细明细见 [`HOOKS.md`](HOOKS.md)。
+
+## UI
+
+- **主界面**：顶部左侧四宫格图标（进入副页）+ 居中渐变标题 `Hook Hub`；下方按应用分组展示卡片：应用图标、应用名 - 已安装版本、包名、适配版本、每个 Hook 一行（绿色勾选开关 + 标题/说明/运行状态 `OK / FAILED / DISABLED / 未运行`）。
+- **副页「关于与设置」**（`InfoActivity`）：
+  - 关于应用：图标、版本、包名、GitHub 仓库链接；
+  - 更新日志：读取 `assets/CHANGELOG.md`（构建时由根目录 `CHANGELOG.md` 通过 Gradle `syncChangelogAssets` 自动同步）；
+  - 设置 → 外观模式：**跟随系统（默认）/ 浅色模式 / 深色模式**，写入 `SharedPreferences("hookhub_ui")`，立即生效并随系统深浅色联动。
+- 技术栈：Kotlin + 传统 XML/View（`android.widget.*`），无 Compose、无 AndroidX；主题配色由 `ui/ThemeManager.kt` 的 `Palette` 提供（深/浅两套），Activity 在 `onCreate` 调 `ThemeManager.applyTheme()`。
 
 ## 架构一览
 
@@ -33,21 +42,23 @@ app/src/main/java/com/jiugeyo/hookhub/
 │   ├── StateReporter.kt        # 目标进程 -> 模块 App 的状态回传（广播）
 │   ├── HookUtil.kt / Callbacks.kt / HookLog.kt / HookContext.kt
 ├── rules/goflyvpn/GoFlyVpnRule.kt   # 每个应用一个独立规则类
-└── ui/                         # 传统 XML/View 风格 UI（无 Compose）
-    ├── MainActivity.kt
-    └── HookStateReceiver.kt
+└── ui/
+    ├── MainActivity.kt         # 主界面（HookVip 风格卡片列表）
+    ├── InfoActivity.kt         # 副页：关于应用 / 更新日志 / 设置
+    ├── ThemeManager.kt         # 外观模式（跟随系统/浅色/深色）与配色
+    └── HookStateReceiver.kt    # 接收目标进程状态广播
 xposed-stub/                    # 编译期 stub（compileOnly，禁止打包进 APK）
 scope.list / scripts/check_scope.sh  # 作用域清单与三处一致性校验
 ```
 
 - **配置**：模块 UI 写 SharedPreferences(`hookhub`)；目标进程用 LSPosed 的 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取。key 为 `<packageName>:<featureId>`，未设置时使用 `FeatureDef.defaultEnabled`。
-- **状态**：目标进程安装完 hook 后向模块广播 `OK / FAILED / DISABLED`，`HookStateReceiver` 写入 `hookhub_state` 供 UI 显示（未运行前显示“未运行”）。
+- **状态**：目标进程安装完 hook 后向模块广播 `OK / FAILED / DISABLED`，`HookStateReceiver` 写入 `hookhub_state` 供 UI 显示。
 - **默认值**：已验证 hook 默认开；新增未验证 hook 必须默认关并在 `HookRegistry` 中标记 `verified=false`。
 
 ## 安装与使用
 
 1. 从 GitHub Release / Actions artifact 下载 APK 并安装（需 LSPosed 已激活）。
-2. 打开 **Hook Hub**，在列表中确认各 Hook 开关；首次使用默认值即可。
+2. 打开 **Hook Hub**，在卡片中确认各 Hook 开关；首次使用默认值即可。
 3. LSPosed 管理器 → 模块 → 启用 **Hook Hub** → 作用域勾选已适配应用（`xposedscope` 已预填，可参考 `scope.list`）。
 4. 强制停止目标应用后重新打开；在 Hook Hub 中查看状态应为 `OK`（`FAILED` 会在 `logcat` 有 `[HookHub][包名][feature] FAIL` 日志）。
 

@@ -2,6 +2,17 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 SemVer。
 
+## [1.1.0] - 2026-12-19
+
+### Changed
+- 重做模块 UI（参考 HookVip 风格）：顶部左侧四宫格入口 + 居中渐变标题 Hook Hub；卡片列表展示应用图标、应用名-已安装版本、包名、适配版本、各 Hook 独立绿色勾选开关与状态（OK / FAILED / DISABLED / 未运行）。
+- 新增依赖库版本显示与「适配版本」字段（`AdaptedApp.adaptedVersion`）。
+
+### Added
+- 「关于与设置」副页（`InfoActivity`）：关于应用（版本、包名、GitHub 链接）、更新日志（`assets/CHANGELOG.md`，构建时由根目录 `CHANGELOG.md` 同步）、设置。
+- 外观模式设置：跟随系统（默认）/ 浅色模式 / 深色模式；`ThemeManager` 管理主题与配色，Activity 在模式变化时自动重建。
+- 启动图标 `res/drawable/ic_launcher.xml` 与默认应用图标 `ic_app_default.xml`。
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

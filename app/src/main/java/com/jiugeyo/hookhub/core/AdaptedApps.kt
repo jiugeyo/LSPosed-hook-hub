@@ -12,7 +12,7 @@ import com.jiugeyo.hookhub.rules.goflyvpn.GoFlyVpnRule
 object AdaptedApps {
 
     val apps: List<AdaptedApp> = listOf(
-        AdaptedApp("com.ambrose.overwall", "GoFlyVPN", GoFlyVpnRule::class.java)
+        AdaptedApp("com.ambrose.overwall", "GoFlyVPN", GoFlyVpnRule::class.java, "6.1.0 (94)")
     )
 
     fun find(packageName: String): AdaptedApp? = apps.firstOrNull { it.packageName == packageName }

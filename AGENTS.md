@@ -42,7 +42,7 @@
 app/src/main/java/com/jiugeyo/hookhub/
 ├── HookEntry.kt                 # 唯一入口，按 AdaptedApps 路由
 ├── core/
-│   ├── AdaptedApps.kt           # 应用注册表（SSOT）
+│   ├── AdaptedApps.kt           # 应用注册表（SSOT，条目写成 AdaptedApp("包名", ...) 单行格式）
 │   ├── HookRegistry.kt          # 功能注册表（SSOT）
 │   ├── AdaptedApp.kt / AppRule.kt / HookContext.kt
 │   ├── FeatureGuard.kt          # 开关判定 + 失败隔离 + 状态上报
@@ -52,7 +52,16 @@ app/src/main/java/com/jiugeyo/hookhub/
 │   ├── Callbacks.kt             # 通用回调（AdBlockCallback：mode 0/1/2/3）
 │   └── HookLog.kt               # 统一日志
 ├── rules/<app>/<App>Rule.kt     # 每个目标应用一个规则类
-└── ui/                          # MainActivity + HookStateReceiver
+└── ui/
+    ├── MainActivity.kt          # 主界面（HookVip 风格卡片列表）
+    ├── InfoActivity.kt          # 副页：关于应用 / 更新日志 / 设置
+    ├── ThemeManager.kt          # 外观模式（跟随系统/浅色/深色）与深/浅配色
+    └── HookStateReceiver.kt     # 接收目标进程状态广播
+
+app/src/main/res/
+├── drawable/ic_grid.xml / ic_back.xml / ic_check_on.xml / ic_check_off.xml
+├── drawable/checkbox_selector.xml / ic_app_default.xml / ic_launcher.xml
+└── values/{strings,arrays,styles}.xml
 
 xposed-stub/                     # 编译期 stub（compileOnly）
 scope.list                       # 作用域清单
@@ -63,11 +72,9 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 
 ## 3. 单一真相来源与同步规则
 
-- **应用**：`AdaptedApps.apps`（`AdaptedApp(packageName, displayName, ruleClass, processes?)`）
-  - `processes = null/空`：匹配该应用所有进程；否则只匹配列出的进程名（可写 `"<pkg>:background"`）。
-- **功能**：`HookRegistry.features`（`FeatureDef(appPkg, id, title, desc, defaultEnabled, verified)`）
-  - `id` 命名：`<app_slug>_<feature>`（小写下划线），全仓库唯一。
-- **scope 同步规则（强制）**：新增/删除目标应用必须同时改三处，且完全一致：
+- **应用**：`AdaptedApps.apps`，条目必须保持单行 `AdaptedApp("包名", "显示名", <App>Rule::class.java, "适配版本")`（`scripts/check_scope.sh` 依赖该格式）；`processes` 可选，null/空匹配该应用所有进程，否则仅匹配列出的进程名。
+- **功能**：`HookRegistry.features`（`FeatureDef(appPkg, id, title, desc, defaultEnabled, verified)`）；`id` 命名 `<app_slug>_<feature>`，全仓库唯一。
+- **scope 同步规则（强制）**：新增/删除目标应用必须同时改三处且完全一致：
   1. `scope.list`
   2. `core/AdaptedApps.kt` 中 `AdaptedApp("包名", ...)` 列表
   3. `app/src/main/res/values/arrays.xml` 的 `xposed_scope`
@@ -81,7 +88,7 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 1. 用 `search_apps` / `aapt2 dump badging` / `dex_editor` 确认目标包名、版本、入口进程；
 2. 打开目标 dex，**核对类名、方法名、参数类型、返回类型**（记录到 `HOOKS.md` 的兼容矩阵）；
 3. 新建 `rules/<slug>/<App>Rule.kt`，实现 `AppRule.install(ctx)`；**只在该文件写具体类名/方法名**；
-4. 在 `AdaptedApps.kt` 追加 `AdaptedApp("包名", "显示名", <App>Rule::class.java)`（必要时指定 `processes`）；
+4. 在 `AdaptedApps.kt` 追加单行 `AdaptedApp("包名", "显示名", <App>Rule::class.java, "适配版本")`（必要时指定 `processes`）；
 5. 在 `HookRegistry.kt` 追加该应用的 `FeatureDef`，**新功能的 `defaultEnabled=false`、`verified=false`**；
 6. 同步 `scope.list` 与 `res/values/arrays.xml`；
 7. 更新 `HOOKS.md`（应用、功能表、兼容矩阵）与 `CHANGELOG.md`；
@@ -111,7 +118,7 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 - **日志格式（统一）**：`[HookHub][<packageName>][<featureId>] <OK|FAIL|DISABLED> ...`
   - 例：`[HookHub][com.ambrose.overwall][goflyvpn_popup_ad] OK`
   - 禁止在规则代码里直接 `Log.x` 或自定义其它前缀。
-- **状态**：`OK / FAILED / DISABLED`；模块 UI 在从未收到上报时显示“未运行（重启目标应用后上报）”。
+- **状态**：`OK / FAILED / DISABLED`；模块 UI 在从未收到上报时显示“未运行”。
 - **开关 key**：`<packageName>:<featureId>`，存于模块 `SharedPreferences("hookhub")`；状态存于 `SharedPreferences("hookhub_state")`（key 同上，另有 `#detail` / `#time`）。
 - **改开关后必须重启目标应用**（XSharedPreferences 在目标进程启动时读取；切勿试图在目标进程写模块 prefs）。
 
@@ -119,7 +126,7 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 
 ## 7. 版本兼容矩阵规则
 
-- 每个适配应用必须在 `HOOKS.md` 的兼容矩阵中记录：`packageName / versionName / versionCode / 适配日期 / 状态`。
+- 每个适配应用必须在 `HOOKS.md` 的兼容矩阵中记录：`packageName / versionName / versionCode / 适配日期 / 状态`；`AdaptedApp.adaptedVersion` 与矩阵保持一致。
 - 目标应用升级后：先对比新旧 dex 的类名/方法签名，再决定是否需要适配；在矩阵新增一行，旧版本行保留（标注“旧版”）。
 - 签名不匹配（方法不存在）时，`FeatureGuard` 应上报 `FAILED`，不得静默吞掉也不得让目标进程崩溃。
 
@@ -162,20 +169,37 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
 
 ---
 
-## 11. 验收清单（每次提交前）
+## 11. UI / 主题规范（v1.1.0 起）
+
+- **主界面**（`ui/MainActivity.kt`）：参考 HookVip 风格。顶部栏：左侧四宫格 `ImageButton`（`res/drawable/ic_grid.xml`，点击进入 `InfoActivity`）+ 居中标题 `Hook Hub`（`LinearGradient` 渐变：绿→紫→蓝）；下方 `ScrollView` 按 `AdaptedApps.apps` 顺序渲染应用卡片。
+- **应用卡片**：`GradientDrawable` 圆角背景（颜色用 `ThemeManager.palette(this).card`），内容顺序：应用图标（`packageManager.getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` → 包名 → `适配版本: <AdaptedApp.adaptedVersion>` → 该应用每个 feature 一行（`CheckBox` + `buttonDrawable = checkbox_selector`（绿色勾）+ 标题 + 说明 + `状态: OK/FAILED/DISABLED/未运行`）。
+- **副页**（`ui/InfoActivity.kt`）固定三块：`关于应用`（图标/版本/包名/GitHub 链接）、`更新日志`（读 `assets/CHANGELOG.md`）、`设置`（外观模式 `RadioGroup`：跟随系统[默认]/浅色/深色）。
+- **主题**：统一走 `ui/ThemeManager.kt`：
+  - 偏好存在 `SharedPreferences("hookhub_ui")` 的 `theme_mode`（0=跟随系统，1=浅色，2=深色，默认 0）；
+  - 颜色不写死：所有新 View 使用 `ThemeManager.palette(ctx)` 的字段（bg/card/text/sub/accent/divider/ok/fail/idle）；
+  - Activity 在 `onCreate` 调 `ThemeManager.applyTheme(this)` 且在 `onResume` 检查 `ThemeManager.isDark` 变化后 `recreate()`；
+  - 新的 Activity/弹窗也必须遵循以上三点，禁止直接用 `Color.parseColor` 写死深色/浅色。
+- **更新日志资产**：根目录 `CHANGELOG.md` 是唯一来源；`app/build.gradle.kts` 的 `syncChangelogAssets`（`preBuild` 依赖）会把根目录 `CHANGELOG.md` 复制到 `build/generated/assets/CHANGELOG.md`。**禁止**在 `app/src/main/assets/` 下提交 `CHANGELOG.md`。
+- **新增资源**：图标用 vector XML 放 `res/drawable/`；文案尽量放 `res/values/strings.xml`（现有 UI 中以中文硬编码的短文案可接受，但状态/通用字符串优先复用 `strings.xml`）。
+- **不要引入 AndroidX / Compose / 第三方 UI 库**；保持纯 `android.widget.*` + 平台 API。
+
+---
+
+## 12. 验收清单（每次提交前）
 
 - [ ] `bash scripts/check_scope.sh` 通过
 - [ ] `gradle :app:assembleRelease` / CI 构建成功
 - [ ] CI 的 `xposed-stub not packaged` 检查通过
 - [ ] 新 hook 已登记 `HookRegistry`，未验证则 `defaultEnabled=false` + `verified=false`
 - [ ] 日志前缀符合 `[HookHub][pkg][feature] OK/FAIL/...`
-- [ ] `HOOKS.md`（功能表 + 兼容矩阵）与 `CHANGELOG.md` 已更新
+- [ ] 新 UI 使用 `ThemeManager.palette`，深浅色/跟随系统都正常（副页三块齐全）
+- [ ] `HOOKS.md`（功能表 + 兼容矩阵）、`CHANGELOG.md` 已更新（根目录，不要手改 assets）
 - [ ] 真机验证：`logcat -d | grep '\[HookHub\]'` 显示 `OK`，目标应用功能正常
 - [ ] 无密钥/隐私数据入库
 
 ---
 
-## 12. 常见坑（务必看）
+## 13. 常见坑（务必看）
 
 1. **LSPosed 2.2.2 `findAndHookMethod` 返回 `Unhook`**（见 §1）；不要改回 `Set`。
 2. **XSharedPreferences 读取延迟**：目标进程启动时读取；UI 改开关后必须**强制停止目标应用再重开**。
@@ -184,3 +208,6 @@ scripts/check_scope.sh           # 作用域三处一致性校验（CI 必跑）
    `cmd appops set <pkg> FOREGROUND_SERVICE_SPECIAL_USE allow` 才能正常启动，本模块不处理此项。
 5. **Kotlin 引用 stub 不等于打包 stub**：类型引用会出现在 dex 字符串里，CI 用 dexdump 检查的是“是否有 stub 类定义”。
 6. **目标应用的方法被混淆/改名**：`FeatureGuard` 会报 `FAILED` 并在日志写清哪个方法失败；按 `HOOKS.md` 兼容矩阵流程重新核对即可。
+7. **`AdaptedApps.kt` 条目格式**：必须保持单行 `AdaptedApp("包名", ...)`，否则 `scripts/check_scope.sh` 无法匹配（会把 scope 判为不同步）。
+8. **千万不要在 `app/src/main/assets/` 放 `CHANGELOG.md`**：会与构建生成的版本冲突；只改根目录 `CHANGELOG.md`。
+9. **主题切换**：所有新 Activity 都要 `ThemeManager.applyTheme(this)` + `onResume` 重建检查，否则深浅色切换后旧页面不刷新。

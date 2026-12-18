@@ -2,8 +2,5 @@
 <resources>
     <string name="app_name">Hook Hub</string>
     <string name="xposed_desc">多应用 Hook 合集（LSPosed）：按应用分组管理各 Hook 功能开关</string>
-    <string name="ui_header">Hook Hub · 按应用管理的 Hook 开关</string>
-    <string name="ui_no_hooks">该应用暂未注册 Hook</string>
-    <string name="ui_footer">开关写入模块 SharedPreferences，目标应用重启后生效。状态由目标进程回传：OK / FAILED / DISABLED。</string>
-    <string name="ui_state_pending">未运行（重启目标应用后上报）</string>
+    <string name="ui_state_pending">未运行</string>
 </resources>
