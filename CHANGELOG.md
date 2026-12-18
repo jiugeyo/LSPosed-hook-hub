@@ -15,6 +15,9 @@
 - 外观模式设置：跟随系统（默认）/ 浅色模式 / 深色模式；`ThemeManager` 管理主题与配色，Activity 在模式变化时自动重建。
 - 启动图标 `res/drawable/ic_launcher.xml` 与默认应用图标 `ic_app_default.xml`。
 
+- 统一构建签名：新增仓库专用公开 CI keystore `signing/hookhub-ci.p12`（非机密），CI 默认使用它签名（Secrets 中的私密 keystore 优先级最高），所有构建同一签名、更新可直接覆盖安装。
+- 主界面卡片头部顺序调整：左侧折叠箭头 → 应用图标 → 名称/包名 → 右侧 LSPosed 作用域开关（点按打开 LSPosed 管理器设置作用域，返回后按 hook 回传自动同步；LSPosed 无第三方作用域 API）。
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

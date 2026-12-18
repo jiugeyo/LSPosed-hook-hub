@@ -35,18 +35,36 @@ android {
         }
     }
 
-    val releaseKeystore: File? = System.getenv("RELEASE_KEYSTORE_PATH")
+    // 签名优先级：
+    //   1) CI Secrets / 本地环境变量提供的私密 keystore（RELEASE_KEYSTORE_PATH 等）
+    //   2) 仓库专用公开 CI 签名 keystore signing/hookhub-ci.p12（非机密，统一构建签名，更新可覆盖安装）
+    //   3) debug 签名兜底
+    val envKeystore: File? = System.getenv("RELEASE_KEYSTORE_PATH")
         ?.takeIf { it.isNotBlank() }
         ?.let { File(it) }
         ?.takeIf { it.exists() }
+    val ciKeystore: File = rootProject.file("signing/hookhub-ci.p12")
+    val fixedKeystore: File? = envKeystore ?: ciKeystore.takeIf { it.exists() }
 
     signingConfigs {
-        if (releaseKeystore != null) {
+        if (fixedKeystore != null) {
             create("release") {
-                storeFile = releaseKeystore
-                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+                storeFile = fixedKeystore
+                storePassword = if (envKeystore != null) {
+                    System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                } else {
+                    "hookhub-ci-key-2026"
+                }
+                keyAlias = if (envKeystore != null) {
+                    System.getenv("RELEASE_KEY_ALIAS")
+                } else {
+                    "hookhub"
+                }
+                keyPassword = if (envKeystore != null) {
+                    System.getenv("RELEASE_KEY_PASSWORD")
+                } else {
+                    "hookhub-ci-key-2026"
+                }
             }
         }
     }
@@ -54,8 +72,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // 有 CI Secrets 时使用固定 release keystore；否则回退 debug 签名
-            signingConfig = if (releaseKeystore != null) {
+            signingConfig = if (fixedKeystore != null) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")

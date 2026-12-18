@@ -1,6 +1,7 @@
 package com.jiugeyo.hookhub.ui
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -20,7 +21,9 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import com.jiugeyo.hookhub.R
 import com.jiugeyo.hookhub.core.AdaptedApp
 import com.jiugeyo.hookhub.core.AdaptedApps
@@ -30,8 +33,10 @@ import com.jiugeyo.hookhub.core.HookRegistry
 /**
  * 主界面（参考 HookVip 风格）：
  *  - 顶部：左上角四宫格（进入「关于与设置」副页）+ 居中渐变标题 Hook Hub；
- *  - 卡片列表：按 AdaptedApps 分组；卡片头部含应用图标、应用名-已安装版本、包名、适配版本、折叠箭头；
+ *  - 卡片列表：按 AdaptedApps 分组；卡片头部顺序：左侧折叠箭头 → 应用图标 → 应用名-已安装版本 + 包名 → 右侧 LSPosed 作用域开关；
  *  - 点击卡片头部可折叠/展开该应用的功能列表；折叠时显示摘要（Hook 数 / 已启用数 / 状态）；
+ *  - 右侧开关表示该应用是否已加入 LSPosed 作用域（以是否收到该应用的 hook 状态回传推断）；
+ *    LSPosed 不开放第三方修改作用域的 API，点按该开关会打开 LSPosed 管理器让用户设置，返回后自动同步；
  *  - 展开后每个 feature 一行（自定义绿色勾选 CheckBox + 标题/说明/状态 OK|FAILED|DISABLED|未运行）；
  *  - 折叠状态存 SharedPreferences("hookhub_ui") 的 "expanded:<pkg>"（默认折叠）。
  * 开关写入 SharedPreferences("hookhub")，目标进程用 XSharedPreferences 读取，重启目标应用生效。
@@ -71,6 +76,7 @@ class MainActivity : Activity() {
             recreate()
             return
         }
+        if (computeSignature() != lastSignature) renderList()
         handler.post(refresher)
     }
 
@@ -90,6 +96,30 @@ class MainActivity : Activity() {
 
     private fun isExpanded(pkg: String): Boolean =
         uiPrefs().getBoolean("expanded:$pkg", false)
+
+    /** 作用域是否已生效：以是否收到过该应用的任一 hook 状态回传推断 */
+    private fun isScopeSelected(pkg: String, statePrefs: SharedPreferences): Boolean {
+        for (f in HookRegistry.byApp(pkg)) {
+            val s = statePrefs.getString(ConfigStore.stateKey(pkg, f.id), null)
+            if (s == "OK" || s == "FAILED" || s == "DISABLED") return true
+        }
+        return false
+    }
+
+    private fun openLsposedManager() {
+        val candidates = listOf(
+            ComponentName("com.android.shell", "org.lsposed.manager.ui.activity.MainActivity"),
+            ComponentName("org.lsposed.manager", "org.lsposed.manager.ui.activity.MainActivity")
+        )
+        for (c in candidates) {
+            try {
+                startActivity(Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: Throwable) {
+            }
+        }
+        Toast.makeText(this, "未找到 LSPosed 管理器", Toast.LENGTH_SHORT).show()
+    }
 
     private fun buildUi() {
         val root = LinearLayout(this).apply {
@@ -161,7 +191,8 @@ class MainActivity : Activity() {
         val sb = StringBuilder()
         for (app in AdaptedApps.apps) {
             sb.append(app.packageName).append(":expanded=")
-                .append(isExpanded(app.packageName)).append(';')
+                .append(isExpanded(app.packageName)).append(",scope=")
+                .append(isScopeSelected(app.packageName, statePrefs)).append(';')
             for (f in HookRegistry.byApp(app.packageName)) {
                 val key = ConfigStore.key(app.packageName, f.id)
                 sb.append(key).append('=')
@@ -181,6 +212,12 @@ class MainActivity : Activity() {
         for (app in AdaptedApps.apps) {
             listContainer.addView(buildAppCard(app, prefs, statePrefs))
         }
+        listContainer.addView(TextView(this).apply {
+            text = "右侧开关 = LSPosed 作用域（点按打开 LSPosed 管理器设置）；功能开关在展开后修改。"
+            textSize = 12f
+            setTextColor(palette.sub)
+            setPadding(dp(4), dp(8), dp(4), 0)
+        })
         lastSignature = computeSignature()
         scrollView.post { scrollView.scrollTo(0, sy) }
     }
@@ -205,8 +242,9 @@ class MainActivity : Activity() {
         }
 
         val expanded = isExpanded(app.packageName)
+        val scopeSelected = isScopeSelected(app.packageName, statePrefs)
 
-        // 头部（可点击折叠/展开）：图标 + 应用名(已安装版本) + 包名 + 箭头
+        // 头部（可点击折叠/展开）：左侧箭头 → 图标 → 名称/包名 → 右侧 LSPosed 作用域开关
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -216,6 +254,16 @@ class MainActivity : Activity() {
                 renderList()
             }
         }
+
+        // 折叠/展开箭头（最左）
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_chevron)
+            imageTintList = ColorStateList.valueOf(palette.sub)
+            rotation = if (expanded) 180f else 0f
+            val p = dp(3)
+            setPadding(p, p, p, p)
+        }, LinearLayout.LayoutParams(dp(28), dp(28)))
+
         val iconView = ImageView(this).apply {
             val d = appIcon(app.packageName)
             if (d != null) {
@@ -230,7 +278,7 @@ class MainActivity : Activity() {
         val installedVersion = appVersion(app.packageName)
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
+            setPadding(dp(10), 0, dp(8), 0)
         }
         titleCol.addView(TextView(this).apply {
             text = app.displayName + if (installedVersion != null) " - $installedVersion" else ""
@@ -248,11 +296,22 @@ class MainActivity : Activity() {
             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
         ))
 
-        header.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_chevron)
-            imageTintList = ColorStateList.valueOf(palette.sub)
-            rotation = if (expanded) 180f else 0f
-        }, LinearLayout.LayoutParams(dp(28), dp(28)))
+        // 右侧：是否选择该应用 Hook（LSPosed 作用域）开关
+        val scopeSwitch = Switch(this).apply {
+            isChecked = scopeSelected
+            contentDescription = "LSPosed 作用域"
+            setOnCheckedChangeListener { _, _ ->
+                Toast.makeText(
+                    this@MainActivity,
+                    "请在 LSPosed 管理器中设置「${app.displayName}」的作用域，返回后自动同步",
+                    Toast.LENGTH_LONG
+                ).show()
+                openLsposedManager()
+                renderList()
+            }
+        }
+        header.addView(scopeSwitch)
+
         card.addView(header)
 
         val features = HookRegistry.byApp(app.packageName)

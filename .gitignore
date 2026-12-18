@@ -19,6 +19,9 @@ captures/
 keystore.properties
 signing.properties
 
+# 唯一例外：仓库专用公开 CI 签名 keystore（非机密，用于统一构建签名，见 SECURITY.md）
+!signing/hookhub-ci.p12
+
 # 其它
 *.apk
 *.ap_

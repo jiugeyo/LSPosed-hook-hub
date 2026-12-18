@@ -21,7 +21,7 @@
 
 ## UI
 
-- **主界面**：顶部左侧四宫格图标（进入副页）+ 居中渐变标题 `Hook Hub`；下方按应用分组展示卡片：应用图标、应用名 - 已安装版本、包名、适配版本；卡片**默认折叠**，折叠态显示摘要（已启用 n/total · 状态），点击卡片头部展开后显示每个 Hook 一行（绿色勾选开关 + 标题/说明/运行状态 `OK / FAILED / DISABLED / 未运行`）。
+- **主界面**：顶部左侧四宫格图标（进入副页）+ 居中渐变标题 `Hook Hub`；下方按应用分组展示卡片：应用图标、应用名 - 已安装版本、包名、适配版本；卡片**默认折叠**，折叠态显示摘要（已启用 n/total · 状态），卡片头部从左到右为「折叠箭头 → 图标 → 名称/包名 → 右侧 LSPosed 作用域开关」。点击头部展开后显示每个 Hook 一行（绿色勾选开关 + 标题/说明/运行状态 `OK / FAILED / DISABLED / 未运行`）。右侧作用域开关以是否收到该应用的 hook 回传推断是否已入作用域，点按会打开 LSPosed 管理器设置（LSPosed 未开放第三方修改作用域的 API）。
 - **副页「关于与设置」**（`InfoActivity`）：
   - 关于应用：图标、版本、包名、GitHub 仓库链接；
   - 更新日志：读取 `assets/CHANGELOG.md`（构建时由根目录 `CHANGELOG.md` 通过 Gradle `syncChangelogAssets` 自动同步）；
@@ -68,7 +68,7 @@ scope.list / scripts/check_scope.sh  # 作用域清单与四处一致性校验�
 
 push 到 `main` 自动构建并上传 artifact；推送 `v*` tag 自动创建 Release。
 
-签名策略：优先使用仓库 Secrets 中的固定 release keystore（支持覆盖升级）；未配置时自动回退 debug 签名。
+签名策略：1) 优先使用 GitHub Secrets 中的私密 release keystore；2) 未配置时使用仓库内公开、非机密的统一 CI 签名 `signing/hookhub-ci.p12`（alias `hookhub` / 密码 `hookhub-ci-key-2026`，保证所有默认构建同一签名，更新可直接覆盖安装）；3) debug 签名兜底。
 
 | Secret | 说明 |
 |---|---|

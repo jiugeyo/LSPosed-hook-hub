@@ -29,3 +29,9 @@
 
 - 不记录、不收集用户行为与隐私数据。
 - Hook 日志仅写本机 logcat，格式为 `[HookHub][包名][feature] 状态`，不含用户内容。
+
+## 公开 CI 签名 keystore（signing/hookhub-ci.p12）
+
+- 仓库内 `signing/hookhub-ci.p12` 是**公开、非机密**的专用构建签名（PKCS12，alias `hookhub`，密码 `hookhub-ci-key-2026`，证书 SHA-256 `69FAD118A7647D52E3B26EA113B44E8E0DF0555BB9B04A88A2DE26C6C8C47995`）。
+- 用途：让所有默认 CI 构建使用同一签名，用户更新 APK 时可直接覆盖安装，无需卸载重装。
+- 优先级：GitHub Secrets 中的私密 release keystore（`RELEASE_KEYSTORE_BASE64` 等）会覆盖该公开签名；仓库中**只允许**提交这一个公开 CI keystore，任何真实/私人密钥仍严禁入库。

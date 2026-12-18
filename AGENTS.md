@@ -15,7 +15,7 @@
 6. **默认值规则**：`FeatureDef.defaultEnabled` 由每个 hook 自己声明；**已验证**的 hook 默认 `true`，**新增未验证**的 hook 必须 `defaultEnabled=false` + `verified=false`，验证通过后再改。
 7. **API 基线**：传统 `de.robv.android.xposed` API，目标环境 **LSPosed 2.2.2**；只通过 `xposed-stub`（`compileOnly`）编译。
 8. **禁止打包 stub**：`xposed-stub` 仅 `compileOnly`，任何情况下不得让它进入 APK（CI 有 dexdump 校验步骤）。
-9. **禁止入库密钥**：keystore、私钥、密码、GitHub token、签名配置等一律不入库（`.gitignore` 已覆盖常见格式）。
+9. **禁止入库密钥**：keystore、私钥、密码、GitHub token、签名配置等一律不入库（`.gitignore` 已覆盖常见格式）；唯一例外是仓库专用、公开、非机密的 CI 统一签名 `signing/hookhub-ci.p12`（见 §8 与 SECURITY.md）。
 10. **UI 技术栈**：Kotlin + 传统 XML/View（`android.widget.*`）；**不使用 Compose、不使用 AndroidX**（`android.useAndroidX=false`）。
 11. **提交规范**：Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` / `ci:` / `refactor:`），中文描述为主。
 12. **单次修改边界**：一次提交/PR 只做一件事（新增/修改一个应用的规则，或一个 Hook 功能，或一个框架修复）；禁止顺手重构无关代码。
@@ -141,7 +141,7 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
   2. Gradle 构建（Gradle 8.7 / AGP 8.5.2 / Kotlin 2.0.21 / JDK 17 / compileSdk 34）
   3. dexdump 校验 `xposed-stub` 未被打包
   4. 上传 artifact；推送 `v*` tag 自动发 Release
-- **固定 release keystore**：通过 GitHub Secrets 提供（`RELEASE_KEYSTORE_BASE64`、`RELEASE_KEYSTORE_PASSWORD`、`RELEASE_KEY_ALIAS`、`RELEASE_KEY_PASSWORD`），本地等价环境变量 `RELEASE_KEYSTORE_PATH` 等；**任何密钥/密码/token 禁止入库、禁止写进日志或文档**。
+- **签名策略（优先级）**：1) CI Secrets / 本地环境变量提供的私密 keystore（`RELEASE_KEYSTORE_BASE64` + `RELEASE_KEYSTORE_PASSWORD` + `RELEASE_KEY_ALIAS` + `RELEASE_KEY_PASSWORD`，本地为 `RELEASE_KEYSTORE_PATH` 等）；2) 仓库内公开、非机密的统一 CI 签名 `signing/hookhub-ci.p12`（alias `hookhub`，密码 `hookhub-ci-key-2026`，SHA-256 `69FAD118A7647D52E3B26EA113B44E8E0DF0555BB9B04A88A2DE26C6C8C47995`，保证所有默认 CI 构建同一签名、更新可直接覆盖安装）；3) debug 签名兜底。**任何真实/私人密钥、密码、token 禁止入库、禁止写进日志或文档（唯一例外为上述公开 CI keystore）**。
 - 版本号：发版同时改 `app/build.gradle.kts` 的 `versionName`/`versionCode`、`CHANGELOG.md`、并打 `vX.Y.Z` tag。
 
 ---
@@ -173,7 +173,7 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 ## 11. UI / 主题规范（v1.1.0 起）
 
 - **主界面**（`ui/MainActivity.kt`）：参考 HookVip 风格。顶部栏：左侧四宫格 `ImageButton`（`res/drawable/ic_grid.xml`，点击进入 `InfoActivity`）+ 居中标题 `Hook Hub`（`LinearGradient` 渐变：绿→紫→蓝）；下方 `ScrollView` 按 `AdaptedApps.apps` 顺序渲染应用卡片。
-- **应用卡片**：`GradientDrawable` 圆角背景（`palette.card`）。头部（可点击折叠/展开，点击写 `hookhub_ui` 的 `expanded:<pkg>` 后 `renderList()`）：应用图标（`getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` → 包名 → 折叠箭头（`ic_chevron`，展开时 `rotation = 180f`）；固定显示 `适配版本: <adaptedVersion>`；**折叠态（默认）**显示摘要行「已启用 n/total · 状态: OK/FAILED/DISABLED/未运行 · 点击卡片展开」；**展开态**显示该应用每个 feature 一行（`CheckBox` + `checkbox_selector` 绿色勾 + 标题 + 说明 + 状态）。折叠状态存 `SharedPreferences("hookhub_ui")` 的 `expanded:<pkg>`。
+- **应用卡片**：`GradientDrawable` 圆角背景（`palette.card`）。头部（可点击折叠/展开，点击写 `hookhub_ui` 的 `expanded:<pkg>` 后 `renderList()`）从左到右：**折叠箭头**（`ic_chevron`，展开时 `rotation = 180f`）→ 应用图标（`getApplicationIcon`，失败回退 `ic_app_default`）→ `显示名 - 已安装版本` + 包名（weight=1）→ **右侧算作用域开关 `Switch`**。作用域开关：`isChecked` 以“是否收到该应用任一 feature 的 hook 状态回传（OK/FAILED/DISABLED）”推断；点击时弹出 Toast 提示并打开 LSPosed 管理器（依次尝试 `com.android.shell/org.lsposed.manager.ui.activity.MainActivity`、`org.lsposed.manager/...MainActivity`），随后 `renderList()` 还原显示——LSPosed 未向第三方开放修改作用域的 API，无法在 App 内直接改作用域。卡片固定显示 `适配版本: <adaptedVersion>`；**折叠态（默认）**显示摘要行「已启用 n/total · 状态: OK/FAILED/DISABLED/未运行 · 点击卡片展开」；**展开态**显示该应用每个 feature 一行（`CheckBox` + `checkbox_selector` 绿色勾 + 标题 + 说明 + 状态）。列表底部固定提示“右侧开关 = LSPosed 作用域（点按打开 LSPosed 管理器设置）；功能开关在展开后修改。”。
 - **副页**（`ui/InfoActivity.kt`）固定三块：`关于应用`（图标/版本/包名/GitHub 链接）、`更新日志`（读 `assets/CHANGELOG.md`）、`设置`（外观模式 `RadioGroup`：跟随系统[默认]/浅色/深色）。
 - **主题**：统一走 `ui/ThemeManager.kt`：
   - 偏好存在 `SharedPreferences("hookhub_ui")` 的 `theme_mode`（0=跟随系统，1=浅色，2=深色，默认 0）；

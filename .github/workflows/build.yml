@@ -49,7 +49,7 @@ jobs:
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
             echo "release keystore ready"
           else
-            echo "no RELEASE_KEYSTORE_BASE64 secret; fallback to debug signing"
+            echo "no RELEASE_KEYSTORE_BASE64 secret; use committed signing/hookhub-ci.p12"
           fi
 
       - name: Build release APK
