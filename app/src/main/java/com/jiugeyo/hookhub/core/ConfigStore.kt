@@ -1,14 +1,19 @@
 package com.jiugeyo.hookhub.core
 
+import android.content.Context
+import android.content.SharedPreferences
 import de.robv.android.xposed.XSharedPreferences
 
 /**
  * 配置存取约定：
- *  - 模块 UI 进程：直接写自有 SharedPreferences("hookhub")。LSPosed 会把模块 prefs 镜像到
- *    /data/misc/apexdata/<uuid>/prefs/<modulePkg>/ 下的 hookhub.xml（镜像文件），XSharedPreferences 实际读取该镜像文件；
- *    镜像默认 0660 属主为模块 uid，目标进程读不到会静默回退默认值。
- *    因此模块 UI 必须调用 [ensurePrefsReadable]（makeWorldReadable）把镜像文件设为 world-readable。
- *  - 目标进程（hook 端）：通过 LSPosed 的 XSharedPreferences(modulePkg, prefFile) 读取；
+ *  - 模块 UI 进程：必须用 [PREFS_MODE]（即 Context.MODE_WORLD_READABLE）打开 `SharedPreferences("hookhub")`。
+ *    本项目 manifest 声明了 `xposedminversion=93`，LSPosed 会在模块 App 进程：
+ *      1) hook `ContextImpl.checkMode`，放行 MODE_WORLD_READABLE（高版本 Android 默认会抛 SecurityException）；
+ *      2) 把 `ContextImpl.getPreferencesDir` 重定向到 LSPosed 镜像目录
+ *         `/data/misc/apexdata/<uuid>/prefs/<modulePkg>/`。
+ *    因此 UI 写入的 `hookhub.xml` 落在镜像目录且权限为 world-readable（实测 0664），目标进程可直接读取。
+ *    注意：不要在模块 UI 进程调用 XSharedPreferences —— 该进程不加载 xposed API 类（会 NoClassDefFoundError）。
+ *  - 目标进程（hook 端）：通过 LSPosed 的 XSharedPreferences(modulePkg, prefFile) 读取上述镜像文件；
  *  - feature key：`<packageName>:<featureId>`，未写入时回退到 FeatureDef.defaultEnabled；
  *  - 应用级总开关 key：`enabled:<packageName>`，默认 true（关闭后 FeatureGuard 跳过该应用全部 hook）。
  */
@@ -19,6 +24,9 @@ object ConfigStore {
     const val STATE_PREFS_NAME = "hookhub_state"
     const val APP_ENABLE_PREFIX = "enabled:"
 
+    /** Context.MODE_WORLD_READABLE = 1；由 LSPosed 的 checkMode hook 放行。 */
+    const val PREFS_MODE = 1
+
     fun key(appPkg: String, featureId: String): String = "$appPkg:$featureId"
     fun appEnableKey(appPkg: String): String = APP_ENABLE_PREFIX + appPkg
 
@@ -27,14 +35,14 @@ object ConfigStore {
     fun timeKey(appPkg: String, featureId: String): String = key(appPkg, featureId) + "#time"
 
     /**
-     * 让模块 prefs 镜像文件对目标进程可读（模块 App 进程调用；在 UI 前台/写入开关后调用）。
-     * 部分 ROM 对 /data/data 做了应用隔离，XSharedPreferences 读不到模块私有目录下的原文件，
-     * 读取的是 LSPosed 的镜像文件；镜像默认 0660，需 chmod 为 world-readable 才能被目标进程读取。
+     * 模块 UI 进程读取/写入配置专用的 SharedPreferences。
+     * LSPosed 未注入（如模块尚未启用）时退化为私有模式，保证 UI 仍可打开；此时开关无法传给目标进程。
      */
-    fun ensurePrefsReadable() {
-        try {
-            XSharedPreferences(MODULE_PKG, PREFS_NAME).makeWorldReadable()
-        } catch (_: Throwable) {
+    fun uiPrefs(context: Context): SharedPreferences {
+        return try {
+            context.getSharedPreferences(PREFS_NAME, PREFS_MODE)
+        } catch (_: SecurityException) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         }
     }
 

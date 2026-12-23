@@ -41,7 +41,8 @@ import com.jiugeyo.hookhub.core.HookRegistry
  *    LSPosed 不开放第三方修改作用域的 API，关闭开关可让模块直接跳过该应用全部 hook；
  *  - 展开后每个 feature 一行（自定义绿色勾选 CheckBox + 标题/说明/状态 OK|FAILED|DISABLED|未运行）；
  *  - 折叠状态存 SharedPreferences("hookhub_ui") 的 "expanded:<pkg>"（默认折叠）。
- * 开关写入 SharedPreferences("hookhub")，目标进程用 XSharedPreferences 读取，重启目标应用生效。
+ * 配置通过 ConfigStore.uiPrefs（MODE_WORLD_READABLE）写入，LSPosed 会重定向到镜像目录并放行权限；
+ * 目标进程用 XSharedPreferences 读取，重启目标应用生效。
  */
 class MainActivity : Activity() {
 
@@ -54,7 +55,6 @@ class MainActivity : Activity() {
 
     private val refresher = object : Runnable {
         override fun run() {
-            ConfigStore.ensurePrefsReadable()
             if (appliedDark != ThemeManager.isDark(this@MainActivity)) {
                 recreate()
                 return
@@ -69,7 +69,6 @@ class MainActivity : Activity() {
         appliedDark = ThemeManager.isDark(this)
         super.onCreate(savedInstanceState)
         palette = ThemeManager.palette(this)
-        ConfigStore.ensurePrefsReadable()
         buildUi()
         renderList()
     }
@@ -211,7 +210,7 @@ class MainActivity : Activity() {
     }
 
     private fun computeSignature(): String {
-        val prefs = getSharedPreferences(ConfigStore.PREFS_NAME, MODE_PRIVATE)
+        val prefs = ConfigStore.uiPrefs(this)
         val statePrefs = getSharedPreferences(ConfigStore.STATE_PREFS_NAME, MODE_PRIVATE)
         val sb = StringBuilder()
         for (app in AdaptedApps.apps) {
@@ -232,7 +231,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderList() {
-        val prefs = getSharedPreferences(ConfigStore.PREFS_NAME, MODE_PRIVATE)
+        val prefs = ConfigStore.uiPrefs(this)
         val statePrefs = getSharedPreferences(ConfigStore.STATE_PREFS_NAME, MODE_PRIVATE)
         val sy = scrollView.scrollY
         listContainer.removeAllViews()

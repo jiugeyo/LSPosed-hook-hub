@@ -5,7 +5,7 @@
 ## [Unreleased]
 
 ### Fixed
-- 修复部分 ROM（`/data/data` 应用隔离）下目标进程读不到模块开关、Hook Hub 开关不生效的问题：根因是 LSPosed 把模块 `SharedPreferences("hookhub")` 镜像到 `/data/misc/apexdata/<uuid>/prefs/.../hookhub.xml` 时默认为 0660，目标进程按 DAC 无法读取而静默回退默认值；新增 `ConfigStore.ensurePrefsReadable()`（`XSharedPreferences.makeWorldReadable()`），在 `MainActivity` 启动与 1s 刷新循环中把镜像文件设为 world-readable。
+- 修复部分 ROM（`/data/data` 应用隔离）下目标进程读不到模块开关、Hook Hub 开关不生效的问题：根因是模块 UI 用 `MODE_PRIVATE` 写入 LSPosed 镜像目录 `/data/misc/apexdata/<uuid>/prefs/com.jiugeyo.hookhub/hookhub.xml`，文件权限 0660 导致目标进程按 DAC 读不到而静默回退默认值；现改用 `ConfigStore.uiPrefs()`（`MODE_WORLD_READABLE`）写入，LSPosed 的 `checkMode` hook 会放行权限，镜像文件变为 0664，并移除在模块 App 进程调用 `XSharedPreferences` 的无效 `ensurePrefsReadable()`。
 - `HookUtil.currentApplication()` 增加 ActivityThread 反射回退（`sCurrentActivityThread` / `mInitialApplication`），`StateReporter` 改用之，修复延迟安装的规则（如小米钱包）状态一直显示“未运行”的问题。
 
 ### Added

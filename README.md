@@ -52,7 +52,7 @@ xposed-stub/                    # 编译期 stub（compileOnly，禁止打包进
 scope.list / scripts/check_scope.sh  # 作用域清单与四处一致性校验（含 AndroidManifest <queries>）
 ```
 
-- **配置**：模块 UI 写 SharedPreferences(`hookhub`)；目标进程用 LSPosed 的 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取。feature 开关 key 为 `<packageName>:<featureId>`（未设置时使用 `FeatureDef.defaultEnabled`）；应用级总开关 key 为 `enabled:<packageName>`（默认 true）。
+- **配置**：模块 UI 通过 `ConfigStore.uiPrefs`（`MODE_WORLD_READABLE`）读写 SharedPreferences(`hookhub`)，LSPosed（`xposedminversion=93`）会将其重定向到镜像目录并放行权限；目标进程用 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取。feature 开关 key 为 `<packageName>:<featureId>`（未设置时使用 `FeatureDef.defaultEnabled`）；应用级总开关 key 为 `enabled:<packageName>`（默认 true）。
 - **状态**：目标进程安装完 hook 后向模块广播 `OK / FAILED / DISABLED`，`HookStateReceiver` 写入 `hookhub_state` 供 UI 显示。
 - **默认值**：已验证 hook 默认开；新增未验证 hook 必须默认关并在 `HookRegistry` 中标记 `verified=false`。
 

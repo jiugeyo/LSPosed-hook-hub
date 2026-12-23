@@ -30,12 +30,10 @@
   `NoSuchMethodError: No static method findAndHookMethod(...)Ljava/util/Set;`，导致全部 hook 静默失效。
   因此 `xposed-stub` 中 `findAndHookMethod` 返回 `XC_MethodHook.Unhook`，Kotlin 端直接调用、忽略返回值即可。
 - **XSharedPreferences**：LSPosed 支持 `XSharedPreferences(String modulePackageName, String prefFileName)` 构造；目标进程用 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取模块 UI 写入的开关。
-- **配置读取（重要）**：LSPosed 会把模块 `SharedPreferences("hookhub")` 镜像到
-  `/data/misc/apexdata/<uuid>/prefs/com.jiugeyo.hookhub/hookhub.xml`（SELinux 为 `lsposed_file`，允许所有域访问；
-  但默认权限 0660、属主为模块 uid，目标进程按 DAC 仍读不到）。`XSharedPreferences` 读不到镜像时会静默回退默认值。
-  因此模块 App 必须调用 `ConfigStore.ensurePrefsReadable()`（`XSharedPreferences.makeWorldReadable()`，
-  已放在 `MainActivity.onCreate` 与 1s 刷新循环中）把镜像文件 chmod 成 world-readable；
-  新增会写 `hookhub` prefs 的入口后请同样确保调用一次 `ensurePrefsReadable()`。
+- **配置读取（重要）**：
+  - manifest 必须保留 `xposedminversion=93`（>92）。LSPosed 据此在模块 App 进程 hook `ContextImpl.checkMode` 放行 `MODE_WORLD_READABLE`，并把 `ContextImpl.getPreferencesDir` 重定向到镜像目录 `/data/misc/apexdata/<uuid>/prefs/com.jiugeyo.hookhub/`。
+  - 模块 UI 对 `hookhub` 的所有读写必须走 `ConfigStore.uiPrefs(context)`（内部使用 `PREFS_MODE = 1`，即 `MODE_WORLD_READABLE`）。这样 `hookhub.xml` 写入镜像目录且权限为 0664，目标进程的 `XSharedPreferences` 才能按 DAC 读到；若用 `MODE_PRIVATE`，文件为 0660，目标进程读不到会静默回退默认值。
+  - 禁止在模块 App 进程直接构造 `XSharedPreferences`：该进程不加载 xposed API 类，会抛 `NoClassDefFoundError`（旧方案 `ensurePrefsReadable()` / `makeWorldReadable()` 已废弃）。
 - **AndroidAppHelper**：LSPosed 2.2.2 中位于 `android.app.AndroidAppHelper`（不是 `de.robv.android.xposed.AndroidAppHelper`）；本仓库通过反射 `Class.forName("android.app.AndroidAppHelper").getMethod("currentApplication")` 使用（`core/StateReporter.kt`）。
 - **状态回传**：目标进程通过显式包名广播（`Intent.setPackage("com.jiugeyo.hookhub")` + `FLAG_INCLUDE_STOPPED_PACKAGES`）发给模块的 `HookStateReceiver`（manifest 中 `exported=true`，只接受 `HookRegistry` 中已登记的 `(app, feature)` 与 `OK/FAILED/DISABLED`）。
 - **不要双 API 抽象层**：不引入 `libxposed` 新 API，也不包装两套接口。
@@ -52,7 +50,7 @@ app/src/main/java/com/jiugeyo/hookhub/
 │   ├── HookRegistry.kt          # 功能注册表（SSOT）
 │   ├── AdaptedApp.kt / AppRule.kt / HookContext.kt
 │   ├── FeatureGuard.kt          # 开关判定 + 失败隔离 + 状态上报
-│   ├── ConfigStore.kt           # main/功能 key 约定、XSharedPreferences 读取、ensurePrefsReadable()
+│   ├── ConfigStore.kt           # main/功能 key 约定、uiPrefs(MODE_WORLD_READABLE)、XSharedPreferences 读取
 │   ├── StateReporter.kt         # 状态广播（含 Instrumentation 延迟补发）
 │   ├── HookUtil.kt              # classFor / tryBind（单项失败不抛）
 │   ├── Callbacks.kt             # 通用回调（AdBlockCallback：mode 0/1/2/3）
@@ -218,3 +216,4 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 7. **`AdaptedApps.kt` 条目格式**：必须保持单行 `AdaptedApp("包名", ...)`，否则 `scripts/check_scope.sh` 无法匹配（会把 scope 判为不同步）。
 8. **千万不要在 `app/src/main/assets/` 放 `CHANGELOG.md`**：会与构建生成的版本冲突；只改根目录 `CHANGELOG.md`。
 9. **主题切换**：所有新 Activity 都要 `ThemeManager.applyTheme(this)` + `onResume` 重建检查，否则深浅色切换后旧页面不刷新。
+10. **模块 UI 的配置 prefs 必须用 `ConfigStore.uiPrefs(context)`**：不要改成 `MODE_PRIVATE`（目标进程读不到），也不要在模块 App 进程调用 `XSharedPreferences`（类不存在）。
