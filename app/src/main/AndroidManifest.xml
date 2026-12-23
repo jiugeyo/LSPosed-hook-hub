@@ -31,12 +31,6 @@
             android:name=".ui.InfoActivity"
             android:exported="false" />
 
-        <!-- 只读配置提供者：目标进程读取模块开关（应对 /data/data 应用隔离导致 XSharedPreferences 读不到文件） -->
-        <provider
-            android:name=".core.ConfigProvider"
-            android:authorities="com.jiugeyo.hookhub.config"
-            android:exported="true" />
-
         <!-- 接收目标进程回传的 hook 状态（OK / FAILED / DISABLED） -->
         <receiver
             android:name=".ui.HookStateReceiver"

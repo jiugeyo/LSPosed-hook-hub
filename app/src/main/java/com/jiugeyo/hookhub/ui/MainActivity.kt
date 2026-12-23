@@ -54,6 +54,7 @@ class MainActivity : Activity() {
 
     private val refresher = object : Runnable {
         override fun run() {
+            ConfigStore.ensurePrefsReadable()
             if (appliedDark != ThemeManager.isDark(this@MainActivity)) {
                 recreate()
                 return
@@ -68,6 +69,7 @@ class MainActivity : Activity() {
         appliedDark = ThemeManager.isDark(this)
         super.onCreate(savedInstanceState)
         palette = ThemeManager.palette(this)
+        ConfigStore.ensurePrefsReadable()
         buildUi()
         renderList()
     }

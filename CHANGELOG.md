@@ -5,8 +5,8 @@
 ## [Unreleased]
 
 ### Fixed
-- 修复部分 ROM（`/data/data` 应用隔离）下目标进程无法通过 `XSharedPreferences` 读取模块开关、Hook Hub 开关不生效的问题：新增只读 ContentProvider `com.jiugeyo.hookhub.config`（`core/ConfigProvider.kt`，仅响应已登记应用与 feature），`ConfigStore` 优先经 ContentResolver 读取实时开关，再回退 XSharedPreferences。
-- `HookEntry` 将规则安装延迟到 `Instrumentation.callApplicationOnCreate` 之前（Application 已创建，Provider 查询才有 Context；挂载失败则退回立即安装）；`HookUtil.currentApplication()` 增加 ActivityThread 反射回退，`StateReporter` 也能在 Application 创建后立即回传状态（修复 Hook Hub 中延迟安装规则（如小米钱包）状态一直“未运行”的问题）。
+- 修复部分 ROM（`/data/data` 应用隔离）下目标进程读不到模块开关、Hook Hub 开关不生效的问题：根因是 LSPosed 把模块 `SharedPreferences("hookhub")` 镜像到 `/data/misc/apexdata/<uuid>/prefs/.../hookhub.xml` 时默认为 0660，目标进程按 DAC 无法读取而静默回退默认值；新增 `ConfigStore.ensurePrefsReadable()`（`XSharedPreferences.makeWorldReadable()`），在 `MainActivity` 启动与 1s 刷新循环中把镜像文件设为 world-readable。
+- `HookUtil.currentApplication()` 增加 ActivityThread 反射回退（`sCurrentActivityThread` / `mInitialApplication`），`StateReporter` 改用之，修复延迟安装的规则（如小米钱包）状态一直显示“未运行”的问题。
 
 ### Added
 - 新增小米钱包（`com.mipay.wallet` 6.90.9.5361.2269 / 30577609）适配：`wallet_task_free`「会员任务免跳转」——玩家视界看10秒广告任务与做任务试用（1天/2天/游戏，含下载应用连续2天试用）点击直接判定完成，免跳转、免等待、免下载；作用域同步 `scope.list` / `AdaptedApps` / `arrays.xml` / `AndroidManifest` `<queries>`，更新 `HOOKS.md` 兼容矩阵与底层 hook 明细。已真机验证并默认开启，规则仅对 `com.mipay.wallet` 主进程生效（`AdaptedApp.processes`）。

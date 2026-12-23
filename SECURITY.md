@@ -18,13 +18,6 @@
 - 写入内容仅限模块自身 `SharedPreferences("hookhub_state")` 中的状态字符串、详情与时间戳，不含敏感信息，也不会触发任何代码执行路径。
 - 该接收器暴露是为了让目标进程（不同 uid）能回传 hook 状态；如需进一步收敛，可在模块内加签名校验/白名单配置，但需同步更新 AGENTS.md 与 HOOKS.md。
 
-## 配置读取通道（ConfigProvider）
-
-- 组件：`com.jiugeyo.hookhub.core.ConfigProvider`，authority `com.jiugeyo.hookhub.config`，`android:exported="true"`，**只读**。
-- 用途：部分 ROM 对 `/data/data` 做了应用隔离，目标进程内 `XSharedPreferences` 读不到模块私有 prefs（会静默回退默认值）；模块通过该 Provider 向目标进程返回模块 UI 的开关值。
-- 仅响应 `AdaptedApps` 与 `HookRegistry` 已登记的 `(pkg, featureId)` / `pkg`，返回固定 `"1"` / `"0"` 布尔值；不暴露任意键、不含用户数据、不接收写入（insert/update/delete 返回 null/0）。
-- 目标进程读取顺序：`ConfigProvider` → `XSharedPreferences` → feature 默认值。
-
 ## 密钥与凭据政策
 
 - 任何 keystore、私钥、密码、GitHub token **禁止入库**（见 `.gitignore`）。
