@@ -64,13 +64,6 @@ object ConfigStore {
         }
     }
 
-    /** 目标进程内获取当前 Application Context（AndroidAppHelper 由 LSPosed 提供）。 */
-    private fun targetContext(): Context? {
-        return try {
-            val cls = Class.forName("android.app.AndroidAppHelper")
-            cls.getMethod("currentApplication").invoke(null) as? Context
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    /** 目标进程内获取当前 Application Context。 */
+    private fun targetContext(): Context? = HookUtil.currentApplication()
 }

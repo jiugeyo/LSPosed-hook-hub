@@ -35,14 +35,7 @@ object StateReporter {
         ensureFlushHook(ctx)
     }
 
-    private fun currentApplication(): Application? {
-        return try {
-            val cls = Class.forName("android.app.AndroidAppHelper")
-            cls.getMethod("currentApplication").invoke(null) as? Application
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    private fun currentApplication(): Application? = HookUtil.currentApplication()
 
     private fun flush(app: Application?) {
         val ctx: Application = app ?: return
