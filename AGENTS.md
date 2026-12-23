@@ -30,6 +30,11 @@
   `NoSuchMethodError: No static method findAndHookMethod(...)Ljava/util/Set;`，导致全部 hook 静默失效。
   因此 `xposed-stub` 中 `findAndHookMethod` 返回 `XC_MethodHook.Unhook`，Kotlin 端直接调用、忽略返回值即可。
 - **XSharedPreferences**：LSPosed 支持 `XSharedPreferences(String modulePackageName, String prefFileName)` 构造；目标进程用 `XSharedPreferences("com.jiugeyo.hookhub", "hookhub")` 读取模块 UI 写入的开关。
+- **配置读取（重要）**：部分 ROM 会对 `/data/data` 做应用隔离，目标进程里 `XSharedPreferences` 直接读不到模块私有文件且会静默回退默认值。
+  因此 `ConfigStore` **优先**通过只读 ContentProvider（`com.jiugeyo.hookhub.config`，见 `core/ConfigProvider.kt`）读取实时开关，
+  Provider 不可用时再回退 XSharedPreferences。ContentProvider 查询需要 Application Context，
+  若规则在 `handleLoadPackage` 早期就同步调用 `FeatureGuard.run`（Application 尚未创建），开关会回退默认值；
+  需要动态开关的规则应等 Application 可用（如参考 `WalletRule`）后再调用 `FeatureGuard.run`。
 - **AndroidAppHelper**：LSPosed 2.2.2 中位于 `android.app.AndroidAppHelper`（不是 `de.robv.android.xposed.AndroidAppHelper`）；本仓库通过反射 `Class.forName("android.app.AndroidAppHelper").getMethod("currentApplication")` 使用（`core/StateReporter.kt`）。
 - **状态回传**：目标进程通过显式包名广播（`Intent.setPackage("com.jiugeyo.hookhub")` + `FLAG_INCLUDE_STOPPED_PACKAGES`）发给模块的 `HookStateReceiver`（manifest 中 `exported=true`，只接受 `HookRegistry` 中已登记的 `(app, feature)` 与 `OK/FAILED/DISABLED`）。
 - **不要双 API 抽象层**：不引入 `libxposed` 新 API，也不包装两套接口。
@@ -46,7 +51,8 @@ app/src/main/java/com/jiugeyo/hookhub/
 │   ├── HookRegistry.kt          # 功能注册表（SSOT）
 │   ├── AdaptedApp.kt / AppRule.kt / HookContext.kt
 │   ├── FeatureGuard.kt          # 开关判定 + 失败隔离 + 状态上报
-│   ├── ConfigStore.kt           # main/功能 key 约定、XSharedPreferences 读取
+│   ├── ConfigStore.kt           # main/功能 key 约定；ContentProvider → XSharedPreferences 读取
+│   ├── ConfigProvider.kt        # 只读配置提供者（com.jiugeyo.hookhub.config），供目标进程读取开关
 │   ├── StateReporter.kt         # 状态广播（含 Instrumentation 延迟补发）
 │   ├── HookUtil.kt              # classFor / tryBind（单项失败不抛）
 │   ├── Callbacks.kt             # 通用回调（AdBlockCallback：mode 0/1/2/3）
@@ -165,6 +171,7 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 - 禁止修改目标应用 APK/资源（本模块是运行时 Hook，不重打包目标）。
 - 禁止在模块中引入网络请求、上传用户数据、收集隐私；模块本身不申请任何危险权限。
 - `HookStateReceiver` 为 `exported=true`：只能接受 `HookRegistry` 已登记的 `(app, feature)` 和 `OK/FAILED/DISABLED`，不得扩展为接收任意指令；新增字段需在 `SECURITY.md` 说明。
+- `ConfigProvider` 为 `exported=true` 且**只读**：只能查询 `AdaptedApps` / `HookRegistry` 已登记的 `pkg`/`featureId`，只返回 `"1"`/`"0"`，不得提供任意键读取或任何写入路径；变更需在 `SECURITY.md` 说明。
 - 禁止在代码/日志/提交/文档中出现 token、keystore 密码、真实用户数据。
 - 禁止用未经真机验证的 hook 默认开启。
 

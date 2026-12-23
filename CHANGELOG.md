@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- 修复部分 ROM（`/data/data` 应用隔离）下目标进程无法通过 `XSharedPreferences` 读取模块开关、Hook Hub 开关不生效的问题：新增只读 ContentProvider `com.jiugeyo.hookhub.config`（`core/ConfigProvider.kt`，仅响应已登记应用与 feature），`ConfigStore` 优先经 ContentResolver 读取实时开关，再回退 XSharedPreferences。
+
 ### Added
 - 新增小米钱包（`com.mipay.wallet` 6.90.9.5361.2269 / 30577609）适配：`wallet_task_free`「会员任务免跳转」——玩家视界看10秒广告任务与做任务试用（1天/2天/游戏，含下载应用连续2天试用）点击直接判定完成，免跳转、免等待、免下载；作用域同步 `scope.list` / `AdaptedApps` / `arrays.xml` / `AndroidManifest` `<queries>`，更新 `HOOKS.md` 兼容矩阵与底层 hook 明细。已真机验证并默认开启，规则仅对 `com.mipay.wallet` 主进程生效（`AdaptedApp.processes`）。
 
