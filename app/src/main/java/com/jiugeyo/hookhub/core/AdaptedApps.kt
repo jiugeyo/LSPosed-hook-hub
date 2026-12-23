@@ -1,6 +1,7 @@
 package com.jiugeyo.hookhub.core
 
 import com.jiugeyo.hookhub.rules.goflyvpn.GoFlyVpnRule
+import com.jiugeyo.hookhub.rules.wallet.WalletRule
 
 /**
  * 已适配应用注册表（唯一真相来源）。
@@ -12,7 +13,8 @@ import com.jiugeyo.hookhub.rules.goflyvpn.GoFlyVpnRule
 object AdaptedApps {
 
     val apps: List<AdaptedApp> = listOf(
-        AdaptedApp("com.ambrose.overwall", "GoFlyVPN", GoFlyVpnRule::class.java, "6.1.0 (94)")
+        AdaptedApp("com.ambrose.overwall", "GoFlyVPN", GoFlyVpnRule::class.java, "6.1.0 (94)"),
+        AdaptedApp("com.mipay.wallet", "小米钱包", WalletRule::class.java, "6.90.9.5361.2269 (30577609)")
     )
 
     fun find(packageName: String): AdaptedApp? = apps.firstOrNull { it.packageName == packageName }

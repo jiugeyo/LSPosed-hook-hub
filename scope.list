@@ -5,3 +5,4 @@
 #   3) app/src/main/res/values/arrays.xml 的 xposed_scope
 # CI 的 scripts/check_scope.sh 会强制校验三者一致。
 com.ambrose.overwall
+com.mipay.wallet

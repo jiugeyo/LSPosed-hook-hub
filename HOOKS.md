@@ -6,6 +6,7 @@
 ## 作用域（与 `scope.list` / `arrays.xml` 一致）
 
 - `com.ambrose.overwall` — GoFlyVPN
+- `com.mipay.wallet` — 小米钱包
 
 ## 功能清单
 
@@ -15,12 +16,14 @@
 | GoFlyVPN | `goflyvpn_preload_ad` | 插屏预加载拦截 | App 侧 `loadInterstitialAd` + GMA `InterstitialAdPreloader` 预加载器关闭 | 开 | 是 |
 | GoFlyVPN | `goflyvpn_native_banner_ad` | 原生/横幅广告 | 节点列表原生广告、底部横幅及 SDK 层加载兜底 | 开 | 是 |
 | GoFlyVPN | `goflyvpn_sdk_init` | 广告 SDK 初始化 | 跳过 `MobileAds.initialize` | 开 | 是 |
+| 小米钱包 | `wallet_task_free` | 会员任务免跳转 | 玩家视界：看10秒广告与做任务试用（1天/2天/游戏）点击即完成，免跳转/等待/下载 | 关 | 否 |
 
 ## 版本兼容矩阵
 
 | 应用 | packageName | versionName | versionCode | 适配日期 | 状态 | 备注 |
 |---|---|---|---|---|---|---|
 | GoFlyVPN | `com.ambrose.overwall` | 6.1.0 | 94 | 2026-12-18 | 已验证 | 10 个 hook 在真机日志全部 `OK`；旧仓库 goflyvpn-adblock v1.2 迁移 |
+| 小米钱包 | `com.mipay.wallet` | 6.90.9.5361.2269 | 30577609 | 2026-12-20 | 待真机验证 | 新增；待 CI 构建后真机验证再置为已验证并开启默认 |
 
 > 新版本适配时请**追加**新行并保留旧行（旧行备注“旧版”），不要覆盖历史。
 
@@ -44,3 +47,19 @@
 SDK 包前缀：`com.google.android.libraries.ads.mobile.sdk`。
 
 保留未处理：`showRewardedAd` / `loadRewardedAd`（激励视频由用户手动触发，奖励类型字符串会写入 `ServiceStore.rewardedAdType` 并以 `G-App-Reward` 上报服务端换权益，本地伪造可能影响“解锁更多节点/兑换码”）。
+
+## 底层 Hook 明细（小米钱包 6.90.9.5361.2269 / 30577609）
+
+应用侧类：`com.xiaomi.jr.web.WebFragment`、`com.xiaomi.jr.web.WebFragment$c`
+
+| # | 目标方法（参数…） | 所属 feature | 处理 |
+|---|---|---|---|
+| 1 | `WebFragment.l1(String, View, boolean)` | `wallet_task_free` | after hook：读取 `mWebView`，延迟 250ms~16s 多次 `evaluateJavascript` 注入 Base64 内嵌 JS（脚本幂等） |
+| 2 | `WebFragment$c.shouldOverrideUrlLoading(WebView, String)` | `wallet_task_free` | after hook：重定向加载时补注入同一段 JS |
+
+注入 JS（原 `payload.js`，Base64 内嵌于 `WalletRule.kt`）做的事：
+- 覆写 `Storage.prototype.getItem/setItem`：对带 `timestamp/browseTime/activityCode` 的任务缓存伪造已满足 10 秒的 `timestamp`，写入后重置 Vue 组件 `visibilitychangeTime` 并调用 `VisibilityManager` 回调触发完成校验；
+- 捕获 `.ad-btn-wrap/.shadow-btn` 点击与 `EventBus` 的 `adTaskHandleClick`，对「看10秒」任务直接 `fetchClickTask` + `storeBrowseTaskData`，跳过跳转与提示框；
+- 包装 `WebFragment.handleDownloadClick`：点击「去下载/去试用」直接写入任务/业务缓存并触发 `completeTaskV2`（1天/2天/游戏任务，必要时先取 `browsClickUrlId` 并拦截其自动下载跳转）；
+- 8 秒窗口内拦截 `MiFiHybrid.invoke(Navigator.startActivity / System.launchApp…)`、`$Mifi.startActivity`、`window.open`，隐藏“即将跳转”遮罩；
+- 该进程 `handleLoadPackage` 触发时 `lpparam.classLoader` 可能为 WebView 提供者类加载器，规则内延迟等待 `ActivityThread.mInitialApplication.classLoader` 就绪后再安装 hook。

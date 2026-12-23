@@ -24,6 +24,7 @@ object HookRegistry {
     const val GOFLYVPN_PRELOAD_AD = "goflyvpn_preload_ad"
     const val GOFLYVPN_NATIVE_BANNER_AD = "goflyvpn_native_banner_ad"
     const val GOFLYVPN_SDK_INIT = "goflyvpn_sdk_init"
+    const val WALLET_TASK_FREE = "wallet_task_free"
 
     val features: List<FeatureDef> = listOf(
         FeatureDef(
@@ -57,6 +58,14 @@ object HookRegistry {
             desc = "跳过 Google Mobile Ads SDK 初始化",
             defaultEnabled = true,
             verified = true
+        ),
+        FeatureDef(
+            appPkg = "com.mipay.wallet",
+            id = WALLET_TASK_FREE,
+            title = "会员任务免跳转",
+            desc = "玩家视界：看10秒广告与做任务试用（1天/2天/游戏）点击即完成，免跳转/等待/下载",
+            defaultEnabled = false,
+            verified = false
         )
     )
 

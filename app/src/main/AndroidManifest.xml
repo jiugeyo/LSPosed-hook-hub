@@ -4,6 +4,7 @@
     <!-- 目标应用包可见性（用于读取目标应用图标与已安装版本；与 scope.list 保持同步） -->
     <queries>
         <package android:name="com.ambrose.overwall" />
+        <package android:name="com.mipay.wallet" />
     </queries>
 
     <application
