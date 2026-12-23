@@ -3,7 +3,7 @@
 > 本文件由人工与 AI 同步维护；新增/修改 Hook、目标应用升级后必须更新。
 > 代码侧唯一真相来源：`core/AdaptedApps.kt` 与 `core/HookRegistry.kt`。
 
-## 作用域（与 `scope.list` / `arrays.xml` 一致）
+## 作用域（与 `scope.list` / `AdaptedApps.kt` / `arrays.xml` / `AndroidManifest.xml` `<queries>` 四处一致）
 
 - `com.ambrose.overwall` — GoFlyVPN
 - `com.mipay.wallet` — 小米钱包

@@ -39,10 +39,11 @@ app/src/main/java/com/jiugeyo/hookhub/
 │   ├── HookRegistry.kt         # Hook 功能注册表（唯一真相来源，含默认值与 verified）
 │   ├── AppRule.kt              # 应用规则接口
 │   ├── FeatureGuard.kt         # 功能级失败隔离（OK / FAIL / DISABLED 上报）
-│   ├── ConfigStore.kt          # 开关读取（XSharedPreferences）与 key 约定
+│   ├── ConfigStore.kt          # 配置存取（uiPrefs + XSharedPreferences）与 key 约定
 │   ├── StateReporter.kt        # 目标进程 -> 模块 App 的状态回传（广播）
 │   ├── HookUtil.kt / Callbacks.kt / HookLog.kt / HookContext.kt
 ├── rules/goflyvpn/GoFlyVpnRule.kt   # 每个应用一个独立规则类
+├── rules/wallet/WalletRule.kt       # 小米钱包玩家视界会员任务规则
 └── ui/
     ├── MainActivity.kt         # 主界面（HookVip 风格卡片列表）
     ├── InfoActivity.kt         # 副页：关于应用 / 更新日志 / 设置

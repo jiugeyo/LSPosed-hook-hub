@@ -34,7 +34,7 @@ import com.jiugeyo.hookhub.core.HookRegistry
 /**
  * 主界面（参考 HookVip 风格）：
  *  - 顶部：左上角四宫格（进入「关于与设置」副页）+ 居中渐变标题 Hook Hub；
- *  - 卡片列表：按 AdaptedApps 分组；卡片头部顺序：左侧折叠箭头 → 应用图标 → 应用名-已安装版本 + 包名 → 右侧 LSPosed 作用域开关；
+ *  - 卡片列表：按 AdaptedApps 分组；卡片头部顺序：左侧折叠箭头 → 应用图标 → 应用名-已安装版本 + 包名 → 右侧该应用 Hook 总开关；
  *  - 点击卡片头部可折叠/展开该应用的功能列表；折叠时显示摘要（Hook 数 / 已启用数 / 状态）；
  *  - 右侧开关为该应用 Hook 总开关（存 hookhub 的 enabled:<pkg>，默认开，目标进程 FeatureGuard 读取）；
  *    开启时若尚未收到该应用的作用域回传（推断 LSPosed 作用域未生效），提示并打开 LSPosed 管理器；
@@ -271,7 +271,7 @@ class MainActivity : Activity() {
         val scopeActive = isScopeSelected(app.packageName, statePrefs)
         val appEnabled = prefs.getBoolean(ConfigStore.appEnableKey(app.packageName), true)
 
-        // 头部（可点击折叠/展开）：左侧箭头 → 图标 → 名称/包名 → 右侧 LSPosed 作用域开关
+        // 头部（可点击折叠/展开）：左侧箭头 → 图标 → 名称/包名 → 右侧该应用 Hook 总开关
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

@@ -6,9 +6,9 @@ import com.jiugeyo.hookhub.rules.wallet.WalletRule
 /**
  * 已适配应用注册表（唯一真相来源）。
  * 规则：
- *  - 新增/删除应用必须同步更新 scope.list 与 res/values/arrays.xml(xposed_scope)；
+ *  - 新增/删除应用必须同步更新 scope.list、res/values/arrays.xml(xposed_scope) 与 AndroidManifest.xml 的 <queries>；
  *  - 每个应用一个独立规则类，放在 rules/<app>/ 目录下；
- *  - scripts/check_scope.sh 会在 CI 校验三处一致。
+ *  - scripts/check_scope.sh 会在 CI 校验四处一致。
  */
 object AdaptedApps {
 

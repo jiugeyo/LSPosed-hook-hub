@@ -139,7 +139,7 @@ scripts/check_scope.sh           # 作用域四处一致性校验（CI 必跑）
 
 ## 8. 构建、CI 与发布
 
-- 本地：`gradle :app:assembleRelease`（无 release 环境变量时自动回退 debug 签名）。
+- 本地：`gradle :app:assembleRelease`（无 release 环境变量时优先使用公开 CI 签名 `signing/hookhub-ci.p12`；该文件缺失时才回退 debug 签名）。
 - CI：`.github/workflows/build.yml`
   1. `scripts/check_scope.sh`
   2. Gradle 构建（Gradle 8.7 / AGP 8.5.2 / Kotlin 2.0.21 / JDK 17 / compileSdk 34）
