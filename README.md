@@ -6,10 +6,10 @@
 - 应用显示名：**Hook Hub**
 - 入口类：`com.jiugeyo.hookhub.HookEntry`（`assets/xposed_init`）
 - LSPosed API：传统 `de.robv.android.xposed`（已适配 LSPosed 2.2.2）
-- 版本：1.1.0（versionCode 2），minSdk 24，targetSdk / compileSdk 34
+- 版本：1.2.0（versionCode 3），minSdk 24，targetSdk / compileSdk 34
 - 许可证：MIT
 
-> 面向后续 AI 开发者：动手改代码前**先读 [`AGENTS.md`](AGENTS.md)**；Hook 清单与版本兼容矩阵见 [`HOOKS.md`](HOOKS.md)。
+> 面向后续 AI 开发者：动手改代码前**先读 [`AGENTS.md`](AGENTS.md)**；Hook 清单与版本兼容矩阵见 [`HOOKS.md`](HOOKS.md)；已知问题与后续改进计划见 [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)。
 
 ## 当前支持的 Hook
 

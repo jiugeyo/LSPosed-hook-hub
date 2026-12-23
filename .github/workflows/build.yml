@@ -77,8 +77,21 @@ jobs:
           name: HookHub
           path: app/build/outputs/apk/release/*.apk
 
+      - name: Prepare release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="$version" '
+            index($0, "## [" ver "]") == 1 {show=1; print; next}
+            show && index($0, "## [") == 1 {exit}
+            show {print}
+          ' CHANGELOG.md > "$RUNNER_TEMP/release_notes.md"
+          cat "$RUNNER_TEMP/release_notes.md"
+
       - name: Publish release on tag
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          name: Hook Hub ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/release_notes.md
           files: app/build/outputs/apk/release/*.apk
