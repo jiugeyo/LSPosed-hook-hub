@@ -64,8 +64,8 @@ object HookRegistry {
             id = WALLET_TASK_FREE,
             title = "会员任务免跳转",
             desc = "玩家视界：看10秒广告与做任务试用（1天/2天/游戏）点击即完成，免跳转/等待/下载",
-            defaultEnabled = false,
-            verified = false
+            defaultEnabled = true,
+            verified = true
         )
     )
 

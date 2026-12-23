@@ -5,7 +5,7 @@
 ## [Unreleased]
 
 ### Added
-- 新增小米钱包（`com.mipay.wallet` 6.90.9.5361.2269 / 30577609）适配：`wallet_task_free`「会员任务免跳转」——玩家视界看10秒广告任务与做任务试用（1天/2天/游戏，含下载应用连续2天试用）点击直接判定完成，免跳转、免等待、免下载；作用域同步 `scope.list` / `AdaptedApps` / `arrays.xml` / `AndroidManifest` `<queries>`，更新 `HOOKS.md` 兼容矩阵与底层 hook 明细。
+- 新增小米钱包（`com.mipay.wallet` 6.90.9.5361.2269 / 30577609）适配：`wallet_task_free`「会员任务免跳转」——玩家视界看10秒广告任务与做任务试用（1天/2天/游戏，含下载应用连续2天试用）点击直接判定完成，免跳转、免等待、免下载；作用域同步 `scope.list` / `AdaptedApps` / `arrays.xml` / `AndroidManifest` `<queries>`，更新 `HOOKS.md` 兼容矩阵与底层 hook 明细。已真机验证并默认开启，规则仅对 `com.mipay.wallet` 主进程生效（`AdaptedApp.processes`）。
 
 ## [1.1.0] - 2026-12-19
 

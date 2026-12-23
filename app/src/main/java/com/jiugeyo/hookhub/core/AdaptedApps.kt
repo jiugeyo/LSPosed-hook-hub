@@ -14,7 +14,7 @@ object AdaptedApps {
 
     val apps: List<AdaptedApp> = listOf(
         AdaptedApp("com.ambrose.overwall", "GoFlyVPN", GoFlyVpnRule::class.java, "6.1.0 (94)"),
-        AdaptedApp("com.mipay.wallet", "小米钱包", WalletRule::class.java, "6.90.9.5361.2269 (30577609)")
+        AdaptedApp("com.mipay.wallet", "小米钱包", WalletRule::class.java, "6.90.9.5361.2269 (30577609)", processes = listOf("com.mipay.wallet"))
     )
 
     fun find(packageName: String): AdaptedApp? = apps.firstOrNull { it.packageName == packageName }

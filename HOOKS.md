@@ -16,14 +16,14 @@
 | GoFlyVPN | `goflyvpn_preload_ad` | 插屏预加载拦截 | App 侧 `loadInterstitialAd` + GMA `InterstitialAdPreloader` 预加载器关闭 | 开 | 是 |
 | GoFlyVPN | `goflyvpn_native_banner_ad` | 原生/横幅广告 | 节点列表原生广告、底部横幅及 SDK 层加载兜底 | 开 | 是 |
 | GoFlyVPN | `goflyvpn_sdk_init` | 广告 SDK 初始化 | 跳过 `MobileAds.initialize` | 开 | 是 |
-| 小米钱包 | `wallet_task_free` | 会员任务免跳转 | 玩家视界：看10秒广告与做任务试用（1天/2天/游戏）点击即完成，免跳转/等待/下载 | 关 | 否 |
+| 小米钱包 | `wallet_task_free` | 会员任务免跳转 | 玩家视界：看10秒广告与做任务试用（1天/2天/游戏）点击即完成，免跳转/等待/下载 | 开 | 是 |
 
 ## 版本兼容矩阵
 
 | 应用 | packageName | versionName | versionCode | 适配日期 | 状态 | 备注 |
 |---|---|---|---|---|---|---|
 | GoFlyVPN | `com.ambrose.overwall` | 6.1.0 | 94 | 2026-12-18 | 已验证 | 10 个 hook 在真机日志全部 `OK`；旧仓库 goflyvpn-adblock v1.2 迁移 |
-| 小米钱包 | `com.mipay.wallet` | 6.90.9.5361.2269 | 30577609 | 2026-12-20 | 待真机验证 | 新增；待 CI 构建后真机验证再置为已验证并开启默认 |
+| 小米钱包 | `com.mipay.wallet` | 6.90.9.5361.2269 | 30577609 | 2026-12-23 | 已验证 | HookHub 集成构建真机验证：`[HookHub][com.mipay.wallet][wallet_task_free] OK`，看10秒/做任务点击即完成且未跳转；仅主进程生效 |
 
 > 新版本适配时请**追加**新行并保留旧行（旧行备注“旧版”），不要覆盖历史。
 
