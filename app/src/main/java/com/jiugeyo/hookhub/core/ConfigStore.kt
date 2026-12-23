@@ -5,7 +5,7 @@ import de.robv.android.xposed.XSharedPreferences
 /**
  * 配置存取约定：
  *  - 模块 UI 进程：直接写自有 SharedPreferences("hookhub")。LSPosed 会把模块 prefs 镜像到
- *    /data/misc/apexdata/<uuid>/prefs/<modulePkg>/*.xml，XSharedPreferences 实际读取该镜像文件；
+ *    /data/misc/apexdata/<uuid>/prefs/<modulePkg>/ 下的 hookhub.xml（镜像文件），XSharedPreferences 实际读取该镜像文件；
  *    镜像默认 0660 属主为模块 uid，目标进程读不到会静默回退默认值。
  *    因此模块 UI 必须调用 [ensurePrefsReadable]（makeWorldReadable）把镜像文件设为 world-readable。
  *  - 目标进程（hook 端）：通过 LSPosed 的 XSharedPreferences(modulePkg, prefFile) 读取；
